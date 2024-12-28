@@ -485,6 +485,7 @@ pub struct Config {
     pub sign_db: Sign,
 
     pub pre_build_command: Option<String>,
+    pub post_build_command: Option<String>,
 
     #[default = "makepkg"]
     pub makepkg_bin: String,
@@ -1279,6 +1280,7 @@ then initialise it with:
             "FileManagerFlags" => update_config_list(&mut self.fm_flags, &value),
             "ChrootFlags" => update_config_list(&mut self.chroot_flags, &value),
             "PreBuildCommand" => self.pre_build_command = Some(value),
+            "PostBuildCommand" => self.post_build_command = Some(value),
             _ => {
                 eprintln!(
                     "{}",
