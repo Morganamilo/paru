@@ -313,10 +313,18 @@ impl PkgbuildRepo {
         on_error: impl Fn(anyhow::Error) -> Result<()>,
     ) -> Result<()> {
         let path = self.path()?;
-        if path.exists() {
-            Self::visit_pkgbuild_dir(&path, self.depth, &mut visit, &on_error)?;
+        if self.depth == 0 {
+            return Ok(());
         }
-        Ok(())
+        if let Err(e) = path.metadata() {
+            if e.kind() == std::io::ErrorKind::NotFound
+                && matches!(self.source, RepoSource::Url(_, _))
+            {
+                return Ok(());
+            }
+            return Err(e).with_context(|| path.display().to_string());
+        }
+        Self::visit_pkgbuild_dir(&path, self.depth, &mut visit, &on_error)
     }
 
     fn visit_pkgbuild_dir(
@@ -325,10 +333,6 @@ impl PkgbuildRepo {
         visit: &mut impl FnMut(&Path),
         on_error: &impl Fn(anyhow::Error) -> Result<()>,
     ) -> Result<()> {
-        if depth == 0 {
-            return Ok(());
-        }
-
         let pkgbuild = path.join("PKGBUILD");
         match pkgbuild
             .try_exists()
@@ -640,13 +644,61 @@ mod tests {
     }
 
     #[test]
+    fn scan_nested_pkgbuilds_with_depth_limit() {
+        let tmp = tempfile::tempdir().unwrap();
+        let root = tmp.path();
+        for path in [
+            root.to_path_buf(),
+            root.join("src"),
+            root.join("pkg/nested"),
+        ] {
+            fs::create_dir_all(&path).unwrap();
+            fs::write(path.join("PKGBUILD"), "").unwrap();
+        }
+
+        for depth in 0..=3 {
+            let mut paths = Vec::new();
+            repo(root, depth)
+                .try_for_each_pkgbuild(|path| paths.push(path.to_path_buf()), Err)
+                .unwrap();
+            paths.sort();
+            let mut expected = Vec::new();
+            if depth >= 1 {
+                expected.push(root.to_path_buf());
+            }
+            if depth >= 2 {
+                expected.push(root.join("src"));
+            }
+            if depth >= 3 {
+                expected.push(root.join("pkg/nested"));
+            }
+            expected.sort();
+            assert_eq!(paths, expected);
+        }
+    }
+
+    #[test]
+    fn scan_missing_local_root() {
+        let tmp = tempfile::tempdir().unwrap();
+        for depth in [1, 2] {
+            let err = repo(&tmp.path().join("missing"), depth)
+                .try_for_each_pkgbuild(|_| {}, Err)
+                .unwrap_err();
+            assert_eq!(
+                err.downcast_ref::<std::io::Error>().unwrap().kind(),
+                ErrorKind::NotFound
+            );
+        }
+    }
+
+    #[test]
     fn scan_unreadable_root() {
         if nix::unistd::Uid::effective().is_root() {
             return;
         }
         let tmp = tempfile::tempdir().unwrap();
         fs::set_permissions(tmp.path(), Permissions::from_mode(0o300)).unwrap();
-        let result = repo(tmp.path(), 2).generate_srcinfos(&Config::default());
+        let result = repo(tmp.path(), 2).try_for_each_pkgbuild(|_| {}, Err);
         fs::set_permissions(tmp.path(), Permissions::from_mode(0o700)).unwrap();
         assert_eq!(
             result
