@@ -3583,6 +3583,55 @@ mod chroot_upgrade_tests {
         (tmp, config)
     }
 
+    fn package(name: &str, provides: &[&str]) -> raur::ArcPackage {
+        raur::Package {
+            name: name.into(),
+            package_base: name.into(),
+            version: "2-1".into(),
+            provides: provides.iter().map(|p| p.to_string()).collect(),
+            ..Default::default()
+        }
+        .into()
+    }
+
+    async fn resolve(
+        config: &mut Config,
+        cache: &mut Cache,
+        explicit: &[&str],
+        upgrades: &[&str],
+    ) -> (Installer, Vec<Base>) {
+        let mut installer = Installer::new(config);
+        let flags = flags(config);
+        let targets = explicit
+            .iter()
+            .chain(upgrades)
+            .map(Targ::from)
+            .collect::<Vec<_>>();
+        let repos = config.pkgbuild_repos.aur_depends_repo(config);
+        let actions = resolver(
+            config,
+            &config.alpm,
+            config.raur.as_ref().unwrap(),
+            cache,
+            repos.clone(),
+            flags,
+        )
+        .resolve_targets(&targets)
+        .await
+        .unwrap();
+        assert!(actions.missing.is_empty(), "{:?}", actions.missing);
+        let targets = explicit.iter().map(Targ::from).collect::<Vec<_>>();
+        let before = cache.iter().map(|p| p.name.clone()).collect::<Vec<_>>();
+        installer.explicit_targets = explicit_targets(config, cache, &targets, repos, flags)
+            .await
+            .unwrap();
+        assert_eq!(
+            before,
+            cache.iter().map(|p| p.name.clone()).collect::<Vec<_>>()
+        );
+        (installer, actions.build)
+    }
+
     fn installed_targets(
         config: &Config,
         installer: &Installer,
@@ -3598,6 +3647,28 @@ mod chroot_upgrade_tests {
             .skip(1)
             .map(str::to_string)
             .collect()
+    }
+
+    #[tokio::test]
+    async fn chroot_upgrade_installs_explicit_and_installed_targets() {
+        let (_tmp, mut config) = config();
+        let mut cache = [
+            package("new-target", &[]),
+            package("polybar", &[]),
+            package("repo-only", &[]),
+        ]
+        .into_iter()
+        .collect();
+        let (installer, build) = resolve(
+            &mut config,
+            &mut cache,
+            &["aur/new-target"],
+            &["aur/polybar", "aur/repo-only"],
+        )
+        .await;
+        let mut targets = installed_targets(&config, &installer, &build, &[]);
+        targets.sort();
+        assert_eq!(targets, ["new-target", "polybar"]);
     }
 
     #[tokio::test]
