@@ -3535,3 +3535,86 @@ exec git -c core.hooksPath=/dev/null -c init.templateDir= -c "url.file://$(dirna
         assert!(devel.info.is_empty());
     }
 }
+
+#[cfg(all(test, feature = "mock"))]
+mod chroot_upgrade_tests {
+    use super::*;
+    use std::fs::{self, Permissions};
+    use std::os::unix::fs::PermissionsExt;
+
+    fn config() -> (tempfile::TempDir, Config) {
+        let tmp = tempfile::tempdir().unwrap();
+        let mut config = Config::default();
+        let testdata = Path::new(env!("CARGO_MANIFEST_DIR")).join("testdata");
+        config.pacman = pacmanconf::Config::with_opts(
+            None,
+            Some(testdata.join("pacman.conf").to_str().unwrap()),
+            Some("/"),
+        )
+        .unwrap();
+        config.pacman.db_path = testdata.join("db").to_str().unwrap().into();
+        config.chroot = true;
+        config.mode = Mode::all();
+        config.sysupgrade = true;
+        config.no_confirm = true;
+        config.args.arg("u".into());
+        config.init_alpm().unwrap();
+        config.raur = Some(crate::mock::Mock::default());
+        let pacman = tmp.path().join("pacman");
+        fs::write(&pacman, "#!/bin/sh\nprintf '%s\\n' \"$@\" > \"$0.args\"\n").unwrap();
+        fs::set_permissions(&pacman, Permissions::from_mode(0o700)).unwrap();
+        config.globals.bin = pacman.to_str().unwrap().into();
+        (tmp, config)
+    }
+
+    fn installed_targets(
+        config: &Config,
+        installer: &Installer,
+        build: &[Base],
+        repo_targets: &[String],
+    ) -> Vec<String> {
+        installer
+            .chroot_install(config, build, repo_targets)
+            .unwrap();
+        let args = fs::read_to_string(format!("{}.args", config.globals.bin)).unwrap();
+        args.lines()
+            .skip_while(|&arg| arg != "--")
+            .skip(1)
+            .map(str::to_string)
+            .collect()
+    }
+
+    #[tokio::test]
+    async fn chroot_upgrade_preserves_repository_groups() {
+        let (_tmp, mut config) = config();
+        let targets = ["base-devel"];
+        let (repo_targets, aur_targets) = split_repo_aur_targets(&mut config, &targets).unwrap();
+        assert!(aur_targets.is_empty());
+        let flags = flags(&mut config);
+        let mut cache = Cache::new();
+        let actions = resolver(
+            &config,
+            &config.alpm,
+            config.raur.as_ref().unwrap(),
+            &mut cache,
+            Vec::new(),
+            flags,
+        )
+        .resolve_targets(&repo_targets)
+        .await
+        .unwrap();
+        assert!(actions.missing.is_empty(), "{:?}", actions.missing);
+        let repo_targets = actions
+            .install
+            .iter()
+            .filter(|pkg| pkg.target)
+            .map(|pkg| pkg.pkg.name().to_string())
+            .collect::<Vec<_>>();
+        assert!(repo_targets.len() > 1);
+        let installer = Installer::new(&config);
+        assert_eq!(
+            installed_targets(&config, &installer, &actions.build, &repo_targets),
+            repo_targets
+        );
+    }
+}
