@@ -232,33 +232,38 @@ impl Installer {
             let mut targets = Vec::new();
 
             let iter = build.iter().filter(|b| {
-                !self
-                    .failed
-                    .iter()
-                    .any(|f| b.package_base() == f.package_base())
+                self.install_targets
+                    && !self
+                        .failed
+                        .iter()
+                        .any(|f| b.package_base() == f.package_base())
             });
+            let should_install = |name: &str, target: bool| {
+                if config.sysupgrade {
+                    self.explicit_targets.contains(name)
+                        || (target && config.alpm.localdb().pkg(name).is_ok())
+                } else {
+                    target
+                }
+            };
 
             for base in iter {
                 match base {
                     Base::Aur(base) => {
                         for pkg in &base.pkgs {
-                            if pkg.target && self.install_targets {
+                            if should_install(&pkg.pkg.name, pkg.target) {
                                 targets.push(pkg.pkg.name.as_str())
                             }
                         }
                     }
                     Base::Pkgbuild(base) => {
                         for pkg in &base.pkgs {
-                            if pkg.target && self.install_targets {
+                            if should_install(&pkg.pkg.pkgname, pkg.target) {
                                 targets.push(pkg.pkg.pkgname.as_str())
                             }
                         }
                     }
                 }
-            }
-
-            if config.sysupgrade {
-                targets.retain(|&p| config.alpm.localdb().pkg(p).is_ok());
             }
 
             targets.extend(repo_targs.iter().map(|s| s.as_str()));
