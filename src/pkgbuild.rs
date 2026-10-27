@@ -244,11 +244,12 @@ impl PkgbuildRepo {
         })
     }
 
-    fn generate_srcinfos(&self, config: &Config) {
-        self.for_each_pkgbuild((), |path, _| {
+    fn generate_srcinfos(&self, config: &Config) -> Result<()> {
+        self.try_for_each_pkgbuild((), |path, _| {
             if let Err(e) = self.generate_srcinfo(config, path) {
                 print_error(config.color.error, e);
             }
+            Ok(())
         })
     }
 
@@ -526,7 +527,9 @@ impl PkgbuildRepos {
         let all_repos = repos.iter().map(|r| r.name.as_str()).collect::<Vec<_>>();
         merge_reviewed(&self.fetch, &reviewed, &all_repos)?;
 
-        self.repos.iter().for_each(|r| r.generate_srcinfos(config));
+        for repo in &self.repos {
+            repo.generate_srcinfos(config)?;
+        }
         Ok(())
     }
 }
@@ -544,7 +547,11 @@ pub fn read_srcinfo_from_pkgbuild(config: &Config, dir: &Path) -> Result<Srcinfo
 mod tests {
     use super::{PkgbuildRepo, PkgbuildRepos, RepoSource};
     use crate::config::Config;
-    use std::{fs, process::Command};
+    use std::fs::{self, Permissions};
+    use std::io::ErrorKind;
+    use std::os::unix::fs::PermissionsExt;
+    use std::path::Path;
+    use std::process::Command;
 
     #[test]
     fn rejected_repo_is_loaded_and_resolved_after_its_tree_is_accepted() {
@@ -604,5 +611,31 @@ mod tests {
 
         repos.repos[0].path = dir.join("missing");
         assert!(repos.ensure_reviewed(&config).is_ok());
+    }
+
+    fn repo(path: &Path, depth: u32) -> PkgbuildRepo {
+        let mut repo = PkgbuildRepo::new("test".into(), path.into());
+        repo.source = RepoSource::Path(path.into());
+        repo.depth = depth;
+        repo
+    }
+
+    #[test]
+    fn scan_unreadable_root() {
+        if nix::unistd::Uid::effective().is_root() {
+            return;
+        }
+        let tmp = tempfile::tempdir().unwrap();
+        fs::set_permissions(tmp.path(), Permissions::from_mode(0o300)).unwrap();
+        let result = repo(tmp.path(), 2).generate_srcinfos(&Config::default());
+        fs::set_permissions(tmp.path(), Permissions::from_mode(0o700)).unwrap();
+        assert_eq!(
+            result
+                .unwrap_err()
+                .downcast_ref::<std::io::Error>()
+                .unwrap()
+                .kind(),
+            ErrorKind::PermissionDenied
+        );
     }
 }
