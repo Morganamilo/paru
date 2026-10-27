@@ -3672,6 +3672,61 @@ mod chroot_upgrade_tests {
     }
 
     #[tokio::test]
+    async fn chroot_upgrade_preserves_versioned_provider_choice() {
+        let (_tmp, mut config) = config();
+        let mut cache = [
+            package("polybar", &["virtual=1"]),
+            package("provider-a", &["virtual=2"]),
+            package("provider-b", &["virtual=2"]),
+        ]
+        .into_iter()
+        .collect();
+        let (installer, build) = resolve(
+            &mut config,
+            &mut cache,
+            &["aur/virtual>=2"],
+            &["aur/provider-a", "aur/provider-b"],
+        )
+        .await;
+        let selected = build[0].packages().next().unwrap();
+        assert_ne!(selected, "polybar");
+        assert_eq!(
+            installed_targets(&config, &installer, &build, &[]),
+            [selected]
+        );
+    }
+
+    #[tokio::test]
+    async fn chroot_upgrade_keeps_split_package_targets_separate() {
+        let (_tmp, mut config) = config();
+        let mut cache = ["split-main", "split-extra"]
+            .into_iter()
+            .map(|name| {
+                raur::Package {
+                    name: name.into(),
+                    package_base: "split".into(),
+                    version: "2-1".into(),
+                    ..Default::default()
+                }
+                .into()
+            })
+            .collect();
+        let (installer, build) = resolve(
+            &mut config,
+            &mut cache,
+            &["aur/split-main"],
+            &["aur/split-extra"],
+        )
+        .await;
+        assert_eq!(build.len(), 1);
+        assert_eq!(build[0].package_count(), 2);
+        assert_eq!(
+            installed_targets(&config, &installer, &build, &[]),
+            ["split-main"]
+        );
+    }
+
+    #[tokio::test]
     async fn chroot_upgrade_preserves_repository_groups() {
         let (_tmp, mut config) = config();
         let targets = ["base-devel"];
