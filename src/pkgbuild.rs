@@ -329,8 +329,14 @@ impl PkgbuildRepo {
             return Ok(());
         }
 
-        if path.join("PKGBUILD").exists() {
-            visit(path);
+        let pkgbuild = path.join("PKGBUILD");
+        match pkgbuild
+            .try_exists()
+            .with_context(|| pkgbuild.display().to_string())
+        {
+            Ok(true) => visit(path),
+            Ok(false) => (),
+            Err(e) => on_error(e)?,
         }
 
         if depth == 1 {
@@ -342,12 +348,22 @@ impl PkgbuildRepo {
             Err(e) => return on_error(e),
         };
         for entry in dir {
-            let entry = match entry {
+            let entry = match entry.with_context(|| path.display().to_string()) {
                 Ok(entry) => entry,
-                Err(_) => return Ok(()),
+                Err(e) => {
+                    on_error(e)?;
+                    continue;
+                }
             };
-            if entry.file_type()?.is_dir() {
-                Self::visit_pkgbuild_dir(&entry.path(), depth - 1, visit, on_error)?;
+            match entry
+                .file_type()
+                .with_context(|| entry.path().display().to_string())
+            {
+                Ok(kind) if kind.is_dir() => {
+                    Self::visit_pkgbuild_dir(&entry.path(), depth - 1, visit, on_error)?;
+                }
+                Ok(_) => (),
+                Err(e) => on_error(e)?,
             }
         }
 
@@ -639,6 +655,41 @@ mod tests {
                 .unwrap()
                 .kind(),
             ErrorKind::PermissionDenied
+        );
+    }
+
+    #[test]
+    fn discovery_continues_past_scan_errors_and_refresh_reports_them() {
+        let tmp = tempfile::tempdir().unwrap();
+        for (dir, name) in [("a", "a"), ("b", "b"), ("a/broken/nested", "nested")] {
+            let path = tmp.path().join(dir);
+            fs::create_dir_all(&path).unwrap();
+            fs::write(path.join("PKGBUILD"), "").unwrap();
+            fs::write(
+                path.join(".SRCINFO"),
+                format!("pkgbase = {name}\npkgver = 1\npkgrel = 1\narch = any\npkgname = {name}\n"),
+            )
+            .unwrap();
+        }
+        for dir in ["a/broken", "b/broken"] {
+            let path = tmp.path().join(dir);
+            fs::create_dir_all(&path).unwrap();
+            std::os::unix::fs::symlink("PKGBUILD", path.join("PKGBUILD")).unwrap();
+        }
+
+        let repo = repo(tmp.path(), 4);
+        let config = Config::default();
+        let mut packages = repo
+            .pkgs(&config)
+            .iter()
+            .map(|p| p.srcinfo.pkgbase())
+            .collect::<Vec<_>>();
+        packages.sort();
+        assert_eq!(packages, ["a", "b", "nested"]);
+        let err = repo.generate_srcinfos(&config).unwrap_err();
+        assert_eq!(
+            err.downcast_ref::<std::io::Error>().unwrap().raw_os_error(),
+            Some(nix::libc::ELOOP)
         );
     }
 
