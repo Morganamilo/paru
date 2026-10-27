@@ -22,7 +22,7 @@ use crate::fmt::{
 };
 use crate::keys::check_pgp_keys;
 use crate::pkgbuild::PkgbuildRepo;
-use crate::resolver::{flags, resolver};
+use crate::resolver::{explicit_targets, flags, resolver};
 use crate::upgrade::{Upgrades, get_upgrades};
 use crate::util::{ask, now_secs, repo_aur_pkgs, split_repo_aur_targets};
 use crate::{args, config, exec, news, print_error, printtr, repo};
@@ -69,6 +69,7 @@ struct Installer {
     chroot: Chroot,
     deps: Vec<String>,
     exp: Vec<String>,
+    explicit_targets: HashSet<String>,
     install_queue: Vec<String>,
     conflict: bool,
     devel_info: DevelInfo,
@@ -118,6 +119,7 @@ impl Installer {
             chroot: chroot(config),
             deps: Vec::new(),
             exp: Vec::new(),
+            explicit_targets: HashSet::new(),
             install_queue: Vec::new(),
             conflict: false,
             devel_info: DevelInfo::default(),
@@ -970,7 +972,7 @@ impl Installer {
             &config.alpm,
             config.raur.as_ref().unwrap(),
             &mut cache,
-            repos,
+            repos.clone(),
             flags,
         );
 
@@ -1034,6 +1036,15 @@ impl Installer {
 
         let mut actions = resolver.resolve_targets(&targets).await?;
         debug!("{:#?}", actions);
+        if config.chroot
+            && config.repos != LocalRepos::None
+            && self.sysupgrade != 0
+            && !aur_targets.is_empty()
+            && actions.missing.is_empty()
+        {
+            self.explicit_targets =
+                explicit_targets(config, &mut cache, aur_targets, repos, flags).await?;
+        }
         let repo_targs = actions
             .install
             .iter()
@@ -3616,5 +3627,23 @@ mod chroot_upgrade_tests {
             installed_targets(&config, &installer, &actions.build, &repo_targets),
             repo_targets
         );
+    }
+
+    #[tokio::test]
+    async fn chroot_upgrade_records_explicit_targets_before_building() {
+        let (_tmp, mut config) = config();
+        config.mode = Mode::PKGBUILD;
+        config.repos = LocalRepos::Default;
+        config.args.arg("w".into());
+        let path = Path::new(env!("CARGO_MANIFEST_DIR")).join("testdata/pkgbuild-repo");
+        let mut repo = PkgbuildRepo::new("pkgbuild".into(), path.clone());
+        repo.source = crate::pkgbuild::RepoSource::Path(path);
+        config.pkgbuild_repos.repos.push(repo);
+        let mut installer = Installer::new(&config);
+        let result = installer
+            .resolve_targets(&mut config, &[], &[Targ::from("pkgbuild/a")])
+            .await;
+        assert!(result.is_err());
+        assert_eq!(installer.explicit_targets, HashSet::from(["a".into()]));
     }
 }
