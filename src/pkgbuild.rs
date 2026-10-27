@@ -198,15 +198,25 @@ impl PkgbuildRepo {
             }
         }
 
-        Some(self.for_each_pkgbuild(Vec::new(), |path, data| {
-            if !path.join(".SRCINFO").exists() && !self.can_generate_srcinfo(path) {
-                return;
-            }
-            match self.read_pkg(config, path) {
-                Ok(srcinfo) => data.push(srcinfo),
-                Err(e) => print_error(config.color.error, e),
-            }
-        }))
+        let mut pkgs = Vec::new();
+        if let Err(e) = self.try_for_each_pkgbuild(
+            |path| {
+                if path.join(".SRCINFO").exists() || self.can_generate_srcinfo(path) {
+                    match self.read_pkg(config, path) {
+                        Ok(pkg) => pkgs.push(pkg),
+                        Err(e) => print_error(config.color.error, e),
+                    }
+                }
+            },
+            |e| {
+                print_error(config.color.error, e);
+                Ok(())
+            },
+        ) {
+            print_error(config.color.error, e);
+            return None;
+        }
+        Some(pkgs)
     }
 
     fn reviewed(&self, config: &Config) -> bool {
@@ -245,12 +255,14 @@ impl PkgbuildRepo {
     }
 
     fn generate_srcinfos(&self, config: &Config) -> Result<()> {
-        self.try_for_each_pkgbuild((), |path, _| {
-            if let Err(e) = self.generate_srcinfo(config, path) {
-                print_error(config.color.error, e);
-            }
-            Ok(())
-        })
+        self.try_for_each_pkgbuild(
+            |path| {
+                if let Err(e) = self.generate_srcinfo(config, path) {
+                    print_error(config.color.error, e);
+                }
+            },
+            Err,
+        )
     }
 
     fn generate_srcinfo(&self, config: &Config, path: &Path) -> Result<()> {
@@ -295,56 +307,47 @@ impl PkgbuildRepo {
         );
     }
 
-    fn for_each_pkgbuild<T, F: Fn(&Path, &mut T)>(&self, data: T, f: F) -> T {
-        self.try_for_each_pkgbuild(data, |path, data| {
-            f(path, data);
-            Ok(())
-        })
-        .unwrap()
-    }
-
-    fn try_for_each_pkgbuild<T, F: Fn(&Path, &mut T) -> Result<()>>(
+    fn try_for_each_pkgbuild(
         &self,
-        mut data: T,
-        f: F,
-    ) -> Result<T> {
+        mut visit: impl FnMut(&Path),
+        on_error: impl Fn(anyhow::Error) -> Result<()>,
+    ) -> Result<()> {
         let path = self.path()?;
         if path.exists() {
-            Self::try_for_each_pkgbuild_internal(&mut data, &f, &path, self.depth)?;
+            Self::visit_pkgbuild_dir(&path, self.depth, &mut visit, &on_error)?;
         }
-        Ok(data)
+        Ok(())
     }
 
-    fn try_for_each_pkgbuild_internal<T, F: Fn(&Path, &mut T) -> Result<()>>(
-        data: &mut T,
-        f: &F,
+    fn visit_pkgbuild_dir(
         path: &Path,
         depth: u32,
+        visit: &mut impl FnMut(&Path),
+        on_error: &impl Fn(anyhow::Error) -> Result<()>,
     ) -> Result<()> {
         if depth == 0 {
             return Ok(());
         }
 
-        //log::debug!("for each pkgbuild: {}", path.display());
-
         if path.join("PKGBUILD").exists() {
-            f(path, data)?;
+            visit(path);
         }
 
         if depth == 1 {
             return Ok(());
         }
 
-        let dir = read_dir(path).context(path.display().to_string())?;
-
+        let dir = match read_dir(path).with_context(|| path.display().to_string()) {
+            Ok(dir) => dir,
+            Err(e) => return on_error(e),
+        };
         for entry in dir {
             let entry = match entry {
                 Ok(entry) => entry,
                 Err(_) => return Ok(()),
             };
-
             if entry.file_type()?.is_dir() {
-                Self::try_for_each_pkgbuild_internal(data, f, &entry.path(), depth - 1)?;
+                Self::visit_pkgbuild_dir(&entry.path(), depth - 1, visit, on_error)?;
             }
         }
 
@@ -637,5 +640,27 @@ mod tests {
                 .kind(),
             ErrorKind::PermissionDenied
         );
+    }
+
+    #[test]
+    fn read_pkgs_retains_packages_on_directory_error() {
+        if nix::unistd::Uid::effective().is_root() {
+            return;
+        }
+        let tmp = tempfile::tempdir().unwrap();
+        let root = tmp.path();
+        fs::write(root.join("PKGBUILD"), "").unwrap();
+        fs::write(
+            root.join(".SRCINFO"),
+            "pkgbase = test\npkgver = 1\npkgrel = 1\narch = any\npkgname = test\n",
+        )
+        .unwrap();
+        let child = root.join("unreadable");
+        fs::create_dir(&child).unwrap();
+        fs::set_permissions(&child, Permissions::from_mode(0o300)).unwrap();
+        let packages = repo(root, 3).read_pkgs(&Config::default()).unwrap();
+        fs::set_permissions(&child, Permissions::from_mode(0o700)).unwrap();
+        assert_eq!(packages.len(), 1);
+        assert_eq!(packages[0].srcinfo.base.pkgbase, "test");
     }
 }
