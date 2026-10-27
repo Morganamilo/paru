@@ -3727,6 +3727,70 @@ mod chroot_upgrade_tests {
     }
 
     #[tokio::test]
+    async fn chroot_upgrade_installs_explicit_build_dependencies_in_either_order() {
+        let (tmp, mut config) = config();
+        let recipes = tmp.path().join("recipes");
+        for (name, deps) in [
+            ("app", "makedepends = tool\nmakedepends = helper\n"),
+            ("tool", ""),
+            ("helper", ""),
+        ] {
+            let path = recipes.join(name);
+            fs::create_dir_all(&path).unwrap();
+            fs::write(path.join("PKGBUILD"), "").unwrap();
+            fs::write(
+                path.join(".SRCINFO"),
+                format!(
+                    "pkgbase = {name}\npkgver = 1\npkgrel = 1\narch = any\n{deps}pkgname = {name}\n"
+                ),
+            )
+            .unwrap();
+        }
+        let mut repo = PkgbuildRepo::new("recipes".into(), recipes.clone());
+        repo.source = crate::pkgbuild::RepoSource::Path(recipes);
+        config.pkgbuild_repos.repos.push(repo);
+
+        for targets in [
+            ["recipes/app", "recipes/tool"],
+            ["recipes/tool", "recipes/app"],
+        ] {
+            let (installer, build) = resolve(&mut config, &mut Cache::new(), &targets, &[]).await;
+            let mut installed = installed_targets(&config, &installer, &build, &[]);
+            installed.sort();
+            assert_eq!(installed, ["app", "tool"], "{targets:?}");
+        }
+    }
+
+    #[tokio::test]
+    async fn chroot_upgrade_preserves_pkgbuild_repository() {
+        let (tmp, mut config) = config();
+        for name in ["first", "second"] {
+            let path = tmp.path().join(name);
+            fs::create_dir(&path).unwrap();
+            fs::write(path.join("PKGBUILD"), "").unwrap();
+            fs::write(
+                path.join(".SRCINFO"),
+                format!("pkgbase = {name}\npkgver = 2\npkgrel = 1\narch = any\npkgname = {name}\nprovides = virtual=2\n"),
+            )
+            .unwrap();
+            let mut repo = PkgbuildRepo::new(name.into(), path.clone());
+            repo.source = crate::pkgbuild::RepoSource::Path(path);
+            config.pkgbuild_repos.repos.push(repo);
+        }
+        let (installer, build) = resolve(
+            &mut config,
+            &mut Cache::new(),
+            &["second/virtual>=2"],
+            &["first/first"],
+        )
+        .await;
+        assert_eq!(
+            installed_targets(&config, &installer, &build, &[]),
+            ["second"]
+        );
+    }
+
+    #[tokio::test]
     async fn chroot_upgrade_preserves_repository_groups() {
         let (_tmp, mut config) = config();
         let targets = ["base-devel"];
