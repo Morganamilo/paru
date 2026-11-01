@@ -37,6 +37,11 @@ that paru already loaded, the system settings are applied once, before the
 user file. If the system file declares a section, its last section applies to
 directives following the include until the next section header.
 
+Environment variables in options are expanded using shell-like syntax (e.g.
+\fB$VAR\fR, \fB${VAR}\fR). Environment variable names can contain letters,
+numbers, and underscores. Undefined variables expand to empty strings.
+Invalid names result in errors.
+
 .SH OPTIONS
 Options belonging to the [options] section.
 
