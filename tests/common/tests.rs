@@ -308,6 +308,34 @@ async fn build_only_conflict_with_installed_pkg() {
 }
 
 #[tokio::test]
+async fn build_only_conflicting_targets() {
+    let (tmp, ret) = run(&["-B", "testdata/clone/devel", "testdata/clone/devel-bin"])
+        .await
+        .unwrap();
+    assert_eq!(ret, 0);
+    let alpm = alpm(&tmp).unwrap();
+    assert_eq!(alpm.localdb().pkg("devel").unwrap().version().as_str(), "1-1");
+    assert!(alpm.localdb().pkg("devel-bin").is_err());
+
+    let pkgdest = if tmp.path().join("localrepo").exists() {
+        tmp.path().join("repo")
+    } else {
+        tmp.path().join("cache/pkgdest")
+    };
+    for (name, version) in [("devel", "2-1"), ("devel-bin", "1-1")] {
+        let path = pkgdest.join(format!("{name}-{version}-any.pkg.tar.gz"));
+        let pkg = alpm
+            .pkg_load(path.to_str().unwrap(), true, alpm::SigLevel::NONE)
+            .unwrap();
+        assert_eq!(pkg.name(), name);
+        assert_eq!(pkg.version().as_str(), version);
+        if let Some(repo) = alpm.syncdbs().iter().find(|db| db.name() == "repo") {
+            assert_eq!(repo.pkg(name).unwrap().version().as_str(), version);
+        }
+    }
+}
+
+#[tokio::test]
 async fn build_only_installed_target_keeps_conflicts() {
     let (tmp, ret) = run(&[
         "-B",
