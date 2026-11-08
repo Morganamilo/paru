@@ -715,6 +715,9 @@ useful for doas where looping is done differently.
 .TP
 .B \-\-nosudoloop
 Do not loop sudo calls in the background.
+This does not clear cached sudo credentials. See SudoLoop in
+.BR paru.conf (5)
+for credential reuse by PKGBUILD commands.
 
 .TP
 .B \-\-localrepo [= Repos...]
