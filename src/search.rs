@@ -2,7 +2,9 @@ use std::path::Path;
 
 use crate::config::Config;
 use crate::config::SortBy;
-use crate::fmt::{color_repo, escape_control, link_str, print_indent};
+use crate::fmt::{
+    color_repo, display_aur_url, display_url, escape_control, link_str, print_indent,
+};
 use crate::util::{NumberMenu, input, is_arch_repo, now_secs};
 use crate::{info, printtr};
 
@@ -169,9 +171,9 @@ async fn search_aur_regex(config: &Config, targets: &[String]) -> Result<Vec<rau
     let url = config.aur_url.join("packages.gz")?;
     let resp = get(url.clone())
         .await
-        .with_context(|| format!("get {}", url))?;
+        .with_context(|| format!("get {}", display_url(&url)))?;
     let success = resp.status().is_success();
-    ensure!(success, "get {}: {}", url, resp.status());
+    ensure!(success, "get {}: {}", display_url(&url), resp.status());
 
     let data = resp.bytes().await?;
     let decoder = GzDecoder::new(&*data);
@@ -328,7 +330,8 @@ fn print_pkg(config: &Config, pkg: &raur::Package, quiet: bool) {
     let stats = format!("+{} ~{:.2}", pkg.num_votes, pkg.popularity);
 
     let aur = color_repo(c.enabled, "aur");
-    let aur = if let Ok(url) = config.aur_url.join(&format!("packages/{}", pkg.name)) {
+    let aur = if let Some(url) = display_aur_url(&config.aur_url, &format!("packages/{}", pkg.name))
+    {
         link_str(c.enabled, &aur, url.as_str())
     } else {
         aur
@@ -383,7 +386,7 @@ fn print_pkg(config: &Config, pkg: &raur::Package, quiet: bool) {
             info::print(c, 14, config.cols, "    URL", url);
         }
 
-        if let Ok(aur_url) = config.aur_url.join(&format!("packages/{}", pkg.name)) {
+        if let Some(aur_url) = display_aur_url(&config.aur_url, &format!("packages/{}", pkg.name)) {
             info::print(c, 14, config.cols, "    AUR URL", aur_url.as_str());
         }
     }

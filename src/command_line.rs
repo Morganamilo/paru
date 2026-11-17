@@ -1,7 +1,7 @@
 use crate::args::{PACMAN_FLAGS, PACMAN_GLOBALS};
 use crate::config::{
     Colors, Config, ConfigEnum, LocalRepos, Mode, Op, Sign, SortMode, YesNoAll, YesNoAllTree,
-    YesNoAsk, parse_release_age,
+    YesNoAsk, normalize_aur_url, parse_release_age,
 };
 
 use std::fmt;
@@ -171,7 +171,7 @@ impl Config {
         match arg {
             Arg::Long("help") | Arg::Short('h') => self.help = true,
             Arg::Long("version") | Arg::Short('V') => self.version = true,
-            Arg::Long("aururl") => self.aur_url = Url::parse(value?)?,
+            Arg::Long("aururl") => self.aur_url = normalize_aur_url(Url::parse(value?)?),
             Arg::Long("aurrpcurl") => self.aur_rpc_url = Some(Url::parse(value?)?),
             Arg::Long("makepkg") => self.makepkg_bin = value?.to_string(),
             Arg::Long("pacman") => self.pacman_bin = value?.to_string(),
