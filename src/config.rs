@@ -10,7 +10,7 @@ use crate::{alpm_debug_enabled, help, printtr, repo};
 use std::env::consts::ARCH;
 use std::env::var;
 use std::fmt;
-use std::fs::{OpenOptions, remove_file};
+use std::fs::{OpenOptions, read_to_string, remove_file};
 use std::io::{BufRead, IsTerminal, stderr, stdin, stdout};
 use std::path::{Path, PathBuf};
 use std::str::FromStr;
@@ -397,7 +397,6 @@ impl ConfigEnum for YesNoAllTree {
 
 #[derive(SmartDefault, Debug)]
 pub struct Config {
-    section: Option<String>,
     pub args: Args<String>,
     pub globals: Args<String>,
 
@@ -425,7 +424,6 @@ pub struct Config {
     pub cache_dir: PathBuf,
     pub state_dir: PathBuf,
     pub devel_path: PathBuf,
-    pub config_path: Option<PathBuf>,
 
     pub news: u32,
     pub stats: bool,
@@ -567,7 +565,13 @@ pub struct Config {
     pub pkgbuild_repos: PkgbuildRepos,
 }
 
-impl Ini for Config {
+struct ConfigParser<'a> {
+    config: &'a mut Config,
+    section: Option<String>,
+    system_config: Option<(PathBuf, Option<String>)>,
+}
+
+impl Ini for ConfigParser<'_> {
     type Err = Error;
 
     fn callback(&mut self, cb: Callback) -> Result<(), Self::Err> {
@@ -575,13 +579,13 @@ impl Ini for Config {
             CallbackKind::Section(section) => {
                 self.section = Some(section.to_string());
                 if !matches!(section, "options" | "bin" | "env")
-                    && self.pkgbuild_repos.repo(section).is_none()
+                    && self.config.pkgbuild_repos.repo(section).is_none()
                 {
                     if matches!(section, "local" | "aur" | "pkg" | "base") || section.contains('.')
                     {
                         bail!(tr!("section can not be called {}", section));
                     }
-                    self.pkgbuild_repos.add_repo(section.to_string());
+                    self.config.pkgbuild_repos.add_repo(section.to_string());
                 }
                 Ok(())
             }
@@ -590,6 +594,98 @@ impl Ini for Config {
 
         let filename = cb.filename.unwrap_or("paru.conf");
         err.map_err(|e| anyhow!("{}:{}: {}", filename, cb.line_number, e))
+    }
+}
+
+impl<'a> ConfigParser<'a> {
+    fn load(
+        config: &'a mut Config,
+        system_path: &Path,
+        user_path: &Path,
+        override_path: Option<&Path>,
+    ) -> Result<()> {
+        let mut parser = Self {
+            config,
+            section: None,
+            system_config: None,
+        };
+        let exists = |path: &Path| {
+            path.try_exists()
+                .with_context(|| path.display().to_string())
+        };
+
+        if let Some(path) = override_path {
+            ensure!(
+                exists(path)?,
+                tr!("config file '{}' does not exist", path.display())
+            );
+            parser.parse_file(path)?;
+            return Ok(());
+        }
+
+        if exists(system_path)? {
+            let canonical_path = system_path
+                .canonicalize()
+                .with_context(|| system_path.display().to_string())?;
+            let section = parser.parse_file(system_path)?;
+            parser.system_config = Some((canonical_path, section));
+        }
+        if exists(user_path)? && !parser.is_system_config(user_path) {
+            parser.parse_file(user_path)?;
+        }
+        Ok(())
+    }
+
+    fn parse_file(&mut self, path: &Path) -> Result<Option<String>> {
+        self.section = None;
+        log::debug!("loading config from {}", path.display());
+        let ini = read_to_string(path).with_context(|| path.display().to_string())?;
+        self.parse_with_section(None, Some(&path.to_string_lossy()), &ini)
+            .map(|section| section.map(str::to_owned))
+    }
+
+    fn is_system_config(&self, path: &Path) -> bool {
+        self.system_config.as_ref().is_some_and(|(system_path, _)| {
+            path.canonicalize().is_ok_and(|path| path == *system_path)
+        })
+    }
+
+    fn parse_directive(&mut self, key: &str, value: Option<&str>) -> Result<()> {
+        if key == "Include" {
+            let value = match value {
+                Some(value) => value,
+                None => bail!(tr!("value can not be empty for key '{}'", key)),
+            };
+
+            if self.is_system_config(Path::new(value)) {
+                if let Some((_, Some(section))) = &self.system_config {
+                    self.section = Some(section.clone());
+                }
+                return Ok(());
+            }
+
+            let ini = read_to_string(value)?;
+
+            let section = self.section.clone();
+            let section = section.as_deref();
+            let section = self
+                .parse_with_section(section, Some(value), &ini)?
+                .map(|s| s.to_string());
+            self.section = section;
+            return Ok(());
+        }
+
+        let section = match &self.section {
+            Some(section) => section.as_str(),
+            None => bail!(tr!("key '{}' does not belong to a section", key)),
+        };
+
+        match section {
+            "options" => self.config.parse_option(key, value),
+            "bin" => self.config.parse_bin(key, value),
+            "env" => self.config.parse_env(key, value),
+            repo => self.config.parse_repo(repo, key, value),
+        }
     }
 }
 
@@ -662,22 +758,13 @@ impl Config {
             let _ = remove_file(&old_old_devel_path);
         }
 
-        if let Ok(conf) = var("PARU_CONF") {
-            let path = PathBuf::from(conf);
-            ensure!(
-                path.exists(),
-                tr!("config file '{}' does not exist", path.display())
-            );
-            config.config_path = Some(path);
-        } else if config_path.exists() {
-            config.config_path = Some(config_path);
-        } else {
-            let config_path = PathBuf::from("/etc/paru.conf");
-
-            if config_path.exists() {
-                config.config_path = Some(config_path);
-            }
-        }
+        let override_path = var("PARU_CONF").ok().map(PathBuf::from);
+        ConfigParser::load(
+            &mut config,
+            Path::new("/etc/paru.conf"),
+            &config_path,
+            override_path.as_deref(),
+        )?;
 
         Ok(config)
     }
@@ -967,39 +1054,6 @@ then initialise it with:
         }
 
         false
-    }
-
-    fn parse_directive(&mut self, key: &str, value: Option<&str>) -> Result<()> {
-        if key == "Include" {
-            let value = match value {
-                Some(value) => value,
-                None => bail!(tr!("value can not be empty for key '{}'", key)),
-            };
-
-            let ini = std::fs::read_to_string(value)?;
-
-            let section = self.section.clone();
-            let section = section.as_deref();
-            let section = self
-                .parse_with_section(section, Some(value), &ini)?
-                .map(|s| s.to_string());
-            self.section = section;
-            return Ok(());
-        }
-
-        let section = match &self.section {
-            Some(section) => section.as_str(),
-            None => bail!(tr!("key '{}' does not belong to a section", key)),
-        };
-
-        let section = section.to_string();
-
-        match section.as_str() {
-            "options" => self.parse_option(key, value),
-            "bin" => self.parse_bin(key, value),
-            "env" => self.parse_env(key, value),
-            repo => self.parse_repo(repo, key, value),
-        }
     }
 
     fn parse_repo(&mut self, repo: &str, key: &str, value: Option<&str>) -> Result<()> {
@@ -1359,8 +1413,86 @@ mod sort_tests {
 
 #[cfg(test)]
 mod tests {
-    use super::{Config, parse_release_age};
+    use super::{Config, ConfigParser, LocalRepos, parse_release_age};
     use globset::{Glob, GlobSetBuilder};
+    use std::fs;
+
+    #[test]
+    fn user_config_layers_over_system_config() -> anyhow::Result<()> {
+        let dir = tempfile::tempdir()?;
+        let system = dir.path().join("system.conf");
+        let user = dir.path().join("user.conf");
+        fs::write(
+            &system,
+            "[options]\nLocalRepo = aur\nChroot\n[bin]\nSudo = system-sudo\nGitFlags = --quiet\n",
+        )?;
+        fs::write(&user, "[bin]\nSudo = user-sudo\nGitFlags = --no-pager\n")?;
+
+        let mut config = Config::default();
+        ConfigParser::load(&mut config, &system, &user, None)?;
+        assert_eq!(config.repos, LocalRepos::Repo(vec!["aur".into()]));
+        assert!(config.chroot);
+        assert_eq!(config.sudo_bin, "user-sudo");
+        assert_eq!(config.git_flags, ["--quiet", "--no-pager"]);
+
+        config.parse_args(["--nolocalrepo", "--nochroot", "--sudo", "cli-sudo"])?;
+        assert_eq!(config.repos, LocalRepos::None);
+        assert!(!config.chroot);
+        assert_eq!(config.sudo_bin, "cli-sudo");
+        Ok(())
+    }
+
+    #[test]
+    fn explicit_config_replaces_system_and_user_files() -> anyhow::Result<()> {
+        let dir = tempfile::tempdir()?;
+        let system = dir.path().join("system.conf");
+        let user = dir.path().join("user.conf");
+        let explicit = dir.path().join("explicit.conf");
+        fs::write(&system, "[options]\nChroot\n")?;
+        fs::write(&user, "[options]\nLocalRepo\n")?;
+        fs::write(&explicit, "[bin]\nSudo = explicit-sudo\n")?;
+
+        let mut config = Config::default();
+        ConfigParser::load(&mut config, &system, &user, Some(&explicit))?;
+        assert!(!config.chroot);
+        assert_eq!(config.repos, LocalRepos::None);
+        assert_eq!(config.sudo_bin, "explicit-sudo");
+        Ok(())
+    }
+
+    #[test]
+    fn include_of_system_config_reuses_its_section() -> anyhow::Result<()> {
+        let dir = tempfile::tempdir()?;
+        let system = dir.path().join("system.conf");
+        let alias = dir.path().join("alias.conf");
+        let user = dir.path().join("user.conf");
+        fs::write(&system, "[bin]\nGitFlags = --quiet\n")?;
+        std::os::unix::fs::symlink(&system, &alias)?;
+        fs::write(
+            &user,
+            format!("Include = {}\nGitFlags = --no-pager\n", alias.display()),
+        )?;
+
+        let mut config = Config::default();
+        ConfigParser::load(&mut config, &system, &user, None)?;
+        assert_eq!(config.git_flags, ["--quiet", "--no-pager"]);
+        Ok(())
+    }
+
+    #[test]
+    fn user_config_starts_without_a_section() -> anyhow::Result<()> {
+        let dir = tempfile::tempdir()?;
+        let system = dir.path().join("system.conf");
+        let user = dir.path().join("user.conf");
+        fs::write(&system, "[options]\nChroot\n")?;
+        fs::write(&user, "LocalRepo\n")?;
+
+        let mut config = Config::default();
+        let error = ConfigParser::load(&mut config, &system, &user, None).unwrap_err();
+        let location = format!("{}:1:", user.display());
+        assert!(error.to_string().starts_with(&location), "{error}");
+        Ok(())
+    }
 
     #[test]
     fn release_age_units() {
