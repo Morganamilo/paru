@@ -1057,6 +1057,7 @@ then initialise it with:
     }
 
     fn parse_repo(&mut self, repo: &str, key: &str, value: Option<&str>) -> Result<()> {
+        let enabled = value != Some("no");
         let value = value.context(tr!("key can not be empty"));
 
         let repo = self.pkgbuild_repos.repo_mut(repo).unwrap();
@@ -1065,8 +1066,8 @@ then initialise it with:
             "Url" => repo.source.set_url(Url::parse(value?)?),
             "Path" => repo.source.set_path(value?.to_string()),
             "Depth" => repo.depth = value?.parse()?,
-            "SkipReview" => repo.skip_review = true,
-            "GenerateSrcinfo" => repo.force_srcinfo = true,
+            "SkipReview" => repo.skip_review = enabled,
+            "GenerateSrcinfo" => repo.force_srcinfo = enabled,
             _ => eprintln!("{}", tr!("error: unknown option '{}' in repo", key)),
         }
 
@@ -1092,8 +1093,6 @@ then initialise it with:
             .map(|s| s.to_string())
             .ok_or_else(|| anyhow!(tr!("key can not be empty")))?;
 
-        let split = value.split_whitespace().map(|s| s.to_string());
-
         match key {
             "Makepkg" => self.makepkg_bin = value,
             "Pacman" => self.pacman_bin = value,
@@ -1105,13 +1104,13 @@ then initialise it with:
             "Pager" => self.pager_cmd = Some(value),
             "Bat" => self.bat_bin = value,
             "FileManager" => self.fm = Some(value),
-            "MFlags" => self.mflags.extend(split),
-            "GitFlags" => self.git_flags.extend(split),
-            "GpgFlags" => self.gpg_flags.extend(split),
-            "SudoFlags" => self.sudo_flags.extend(split),
-            "BatFlags" => self.bat_flags.extend(split),
-            "FileManagerFlags" => self.fm_flags.extend(split),
-            "ChrootFlags" => self.chroot_flags.extend(split),
+            "MFlags" => update_config_list(&mut self.mflags, &value),
+            "GitFlags" => update_config_list(&mut self.git_flags, &value),
+            "GpgFlags" => update_config_list(&mut self.gpg_flags, &value),
+            "SudoFlags" => update_config_list(&mut self.sudo_flags, &value),
+            "BatFlags" => update_config_list(&mut self.bat_flags, &value),
+            "FileManagerFlags" => update_config_list(&mut self.fm_flags, &value),
+            "ChrootFlags" => update_config_list(&mut self.chroot_flags, &value),
             "PreBuildCommand" => self.pre_build_command = Some(value),
             _ => eprintln!(
                 "{}",
@@ -1123,11 +1122,12 @@ then initialise it with:
     }
 
     fn parse_option(&mut self, key: &str, value: Option<&str>) -> Result<()> {
+        let enabled = value != Some("no");
         let mut ok1 = true;
         let mut ok2 = true;
 
         match key {
-            "SkipReview" => self.skip_review = true,
+            "SkipReview" => self.skip_review = enabled,
             "BottomUp" => self.sort_mode = SortMode::BottomUp,
             "TopDown" => self.sort_mode = SortMode::TopDown,
             "Auto" => self.sort_mode = SortMode::Auto,
@@ -1141,43 +1141,48 @@ then initialise it with:
                     .map(|s| s.to_string())
                     .collect()
             }
-            "Devel" => self.devel = true,
-            "NoCheck" => self.no_check = true,
-            "CleanAfter" => self.clean_after = true,
+            "NoSudoLoop" => self.sudo_loop.clear(),
+            "Devel" => self.devel = enabled,
+            "NoCheck" => self.no_check = enabled,
+            "CleanAfter" => self.clean_after = enabled,
             "Provides" => self.provides = YesNoAll::Yes.default_or(key, value)?,
-            "PgpFetch" => self.pgp_fetch = true,
-            "CombinedUpgrade" => self.combined_upgrade = true,
-            "BatchInstall" => self.batch_install = true,
-            "UseAsk" => self.use_ask = true,
-            "SaveChanges" => self.save_changes = true,
-            "NewsOnUpgrade" => self.news_on_upgrade = true,
-            "InstallDebug" => self.install_debug = true,
+            "PgpFetch" => self.pgp_fetch = enabled,
+            "CombinedUpgrade" => self.combined_upgrade = enabled,
+            "BatchInstall" => self.batch_install = enabled,
+            "UseAsk" => self.use_ask = enabled,
+            "SaveChanges" => self.save_changes = enabled,
+            "NewsOnUpgrade" => self.news_on_upgrade = enabled,
+            "InstallDebug" => self.install_debug = enabled,
             "Redownload" => self.redownload = YesNoAll::Yes.default_or(key, value)?,
             "Rebuild" => self.rebuild = YesNoAllTree::Yes.default_or(key, value)?,
             "RemoveMake" => self.remove_make = YesNoAsk::Yes.default_or(key, value)?,
-            "UpgradeMenu" => self.upgrade_menu = true,
+            "UpgradeMenu" => self.upgrade_menu = enabled,
             "LocalRepo" => self.repos = LocalRepos::new(value),
+            "NoLocalRepo" => self.repos = LocalRepos::None,
             "Chroot" => {
                 self.chroot = true;
                 if let Some(p) = value {
                     self.chroot_dir = p.into();
                 }
             }
+            "NoChroot" => self.chroot = false,
             "Sign" => {
                 self.sign = match value {
                     Some(v) => Sign::Key(v.to_string()),
                     None => Sign::Yes,
                 }
             }
-            "KeepRepoCache" => self.keep_repo_cache = true,
-            "FailFast" => self.fail_fast = true,
-            "KeepSrc" => self.keep_src = true,
+            "NoSign" => self.sign = Sign::No,
+            "KeepRepoCache" => self.keep_repo_cache = enabled,
+            "FailFast" => self.fail_fast = enabled,
+            "KeepSrc" => self.keep_src = enabled,
             "SignDb" => {
                 self.sign_db = match value {
                     Some(v) => Sign::Key(v.to_string()),
                     None => Sign::Yes,
                 }
             }
+            "NoSignDb" => self.sign_db = Sign::No,
 
             _ => ok1 = false,
         }
@@ -1208,10 +1213,7 @@ then initialise it with:
             "CompletionInterval" => self.completion_interval = value?.parse()?,
             "PacmanConf" => self.pacman_conf = Some(value?),
             "MakepkgConf" => self.makepkg_conf = Some(value?),
-            "DevelSuffixes" => {
-                self.devel_suffixes
-                    .extend(value?.split_whitespace().map(|s| s.to_string()));
-            }
+            "DevelSuffixes" => update_config_list(&mut self.devel_suffixes, &value?),
             "IgnoreDevelSource" => {
                 self.ignore_devel_source
                     .extend(value?.split_whitespace().map(|s| s.to_string()));
@@ -1262,6 +1264,13 @@ then initialise it with:
             "aur"
         }
     }
+}
+
+fn update_config_list(words: &mut Vec<String>, value: &str) {
+    if value.is_empty() {
+        words.clear();
+    }
+    words.extend(value.split_whitespace().map(str::to_owned));
 }
 
 pub fn version() {
@@ -1413,9 +1422,10 @@ mod sort_tests {
 
 #[cfg(test)]
 mod tests {
-    use super::{Config, ConfigParser, LocalRepos, parse_release_age};
+    use super::{Config, ConfigParser, LocalRepos, Sign, parse_release_age};
     use globset::{Glob, GlobSetBuilder};
     use std::fs;
+    use std::path::Path;
 
     #[test]
     fn user_config_layers_over_system_config() -> anyhow::Result<()> {
@@ -1439,6 +1449,73 @@ mod tests {
         assert_eq!(config.repos, LocalRepos::None);
         assert!(!config.chroot);
         assert_eq!(config.sudo_bin, "cli-sudo");
+        Ok(())
+    }
+
+    #[test]
+    fn user_config_disables_inherited_options() -> anyhow::Result<()> {
+        let dir = tempfile::tempdir()?;
+        let system = dir.path().join("system.conf");
+        let user = dir.path().join("user.conf");
+        fs::write(
+            &system,
+            "[options]\nDevel\nPgpFetch = yes\nNoCheck\nLocalRepo = no\nChroot = no\n\
+             SudoLoop\nSign = no\nSignDb = no\n[fixture]\nSkipReview\nGenerateSrcinfo\n",
+        )?;
+        fs::write(
+            &user,
+            "[options]\nDevel = no\nPgpFetch = no\nNoCheck = no\nNoLocalRepo\nNoChroot\n\
+             NoSudoLoop\nNoSign\nNoSignDb\n[fixture]\nSkipReview = no\nGenerateSrcinfo = no\n",
+        )?;
+
+        let mut config = Config::default();
+        ConfigParser::load(&mut config, &system, &user, Some(&system))?;
+        assert!(config.devel && config.pgp_fetch && config.no_check && config.chroot);
+        assert_eq!(config.repos, LocalRepos::Repo(vec!["no".into()]));
+        assert_eq!(config.chroot_dir, Path::new("no"));
+        assert_eq!(config.sudo_loop, ["-v"]);
+        assert_eq!(config.sign, Sign::Key("no".into()));
+        assert_eq!(config.sign_db, Sign::Key("no".into()));
+        let repo = config.pkgbuild_repos.repo("fixture").unwrap();
+        assert!(repo.skip_review && repo.force_srcinfo);
+
+        let mut config = Config::default();
+        ConfigParser::load(&mut config, &system, &user, None)?;
+        assert!(!config.devel && !config.pgp_fetch && !config.no_check && !config.chroot);
+        assert_eq!(config.repos, LocalRepos::None);
+        assert!(config.sudo_loop.is_empty());
+        assert_eq!(config.sign, Sign::No);
+        assert_eq!(config.sign_db, Sign::No);
+        let repo = config.pkgbuild_repos.repo("fixture").unwrap();
+        assert!(!repo.skip_review && !repo.force_srcinfo);
+
+        config.parse_args(["--devel", "--pgpfetch", "--chroot", "--localrepo=no"])?;
+        assert!(config.devel && config.pgp_fetch && config.chroot);
+        assert_eq!(config.repos, LocalRepos::Repo(vec!["no".into()]));
+        assert_eq!(config.chroot_dir, Path::new("no"));
+        Ok(())
+    }
+
+    #[test]
+    fn empty_assignments_clear_inherited_flags_and_suffixes() -> anyhow::Result<()> {
+        let dir = tempfile::tempdir()?;
+        let system = dir.path().join("system.conf");
+        let user = dir.path().join("user.conf");
+        fs::write(
+            &system,
+            "[options]\nDevelSuffixes = -git -svn\n[bin]\nMFlags = --skippgpcheck\nSudoFlags = -n\n",
+        )?;
+        fs::write(
+            &user,
+            "[options]\nDevelSuffixes =\nDevelSuffixes = -git\n\
+             [bin]\nMFlags =\nMFlags = --check\nSudoFlags =\n",
+        )?;
+
+        let mut config = Config::default();
+        ConfigParser::load(&mut config, &system, &user, None)?;
+        assert_eq!(config.devel_suffixes, ["-git"]);
+        assert_eq!(config.mflags, ["--check"]);
+        assert!(config.sudo_flags.is_empty());
         Ok(())
     }
 
