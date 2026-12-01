@@ -630,7 +630,7 @@ impl<'a> ConfigParser<'a> {
             let section = parser.parse_file(system_path)?;
             parser.system_config = Some((canonical_path, section));
         }
-        if exists(user_path)? && !parser.is_system_config(user_path) {
+        if user_path.exists() && !parser.is_system_config(user_path) {
             parser.parse_file(user_path)?;
         }
         Ok(())
@@ -1476,6 +1476,35 @@ mod tests {
         let mut config = Config::default();
         ConfigParser::load(&mut config, &system, &user, None)?;
         assert_eq!(config.git_flags, ["--quiet", "--no-pager"]);
+        Ok(())
+    }
+
+    #[test]
+    fn user_config_link_to_system_config_is_applied_once() -> anyhow::Result<()> {
+        let dir = tempfile::tempdir()?;
+        let system = dir.path().join("system.conf");
+        let user = dir.path().join("user.conf");
+        fs::write(&system, "[bin]\nGitFlags = --quiet\n")?;
+        std::os::unix::fs::symlink(&system, &user)?;
+
+        let mut config = Config::default();
+        ConfigParser::load(&mut config, &system, &user, None)?;
+        assert_eq!(config.git_flags, ["--quiet"]);
+        Ok(())
+    }
+
+    #[test]
+    fn user_config_path_with_nondirectory_parent_falls_back_to_system() -> anyhow::Result<()> {
+        let dir = tempfile::tempdir()?;
+        let system = dir.path().join("system.conf");
+        let user_dir = dir.path().join("user");
+        let user = user_dir.join("paru.conf");
+        fs::write(&system, "[options]\nChroot\n")?;
+        fs::write(&user_dir, "")?;
+
+        let mut config = Config::default();
+        ConfigParser::load(&mut config, &system, &user, None)?;
+        assert!(config.chroot);
         Ok(())
     }
 

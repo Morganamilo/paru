@@ -20,8 +20,13 @@ Later settings override earlier settings for options with a single value.
 Additive options, such as \fBDevelSuffixes\fR, combine values in load order.
 Paru processes command-line options after the configuration files.
 
-Set \fBPARU_CONF\fR to load a specific file in place of the system and user
-configuration files.
+Omitting a directive from the user file leaves the system setting in effect.
+For options that only enable a feature, use the corresponding command-line
+option when available, such as \fB\-\-nodevel\fR for \fBDevel\fR.
+To omit inherited settings or list values entirely, set \fBPARU_CONF\fR to
+the path of a standalone configuration file.
+
+Errors while reading or parsing the system configuration stop paru at startup.
 
 The \fBInclude\fR directive reads another file at that point in the
 configuration. If the user configuration explicitly includes the system file
