@@ -209,7 +209,7 @@ fn run_capturing_stdout(run_args: &[&str], repo: bool) -> Result<(TempDir, i32, 
         let path = pkg?.path();
 
         let name = path.file_name().unwrap().to_str().unwrap();
-        if name.ends_with(".pkg.tar.zst") {
+        if name.ends_with(".pkg.tar.zst") || name.ends_with(".pkg.tar.xz") {
             let _ = std::fs::rename(&path, testdata.join("pkg").join(name));
         }
     }
