@@ -26,13 +26,15 @@ jobs:
       image: archlinux
     steps:
       - name: Install Packages
-        run: pacman -Syu rust clang gcc git libarchive pkgconf sudo fakeroot --noconfirm --needed
+        run: pacman -Syu rust curl clang gcc git libarchive pkgconf sudo fakeroot --noconfirm --needed
 
       - name: Checkout
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
       - uses: Swatinem/rust-cache@v2
         with:
+          key: ${{ hashFiles('testdata/pacman.conf', 'testdata/db/sync/*') }}
+          cache-directories: testdata/pkg
           cache-on-failure: true
 
       - name: Format
@@ -42,6 +44,7 @@ jobs:
         run: cargo build --locked --features generate
 
       - name: Test
+        timeout-minutes: 20
         run: |
           install -d -o nobody target/tmp testdata/pkg
           sudo -u nobody TMPDIR="$PWD/target/tmp" XDG_STATE_HOME=/tmp CARGO_HOME=/tmp/cargo cargo test --locked --features generate,mock --target-dir=/tmp -- --nocapture
@@ -69,6 +72,8 @@ jobs:
 
       - uses: Swatinem/rust-cache@v2
         with:
+          key: ${{ hashFiles('testdata/pacman.conf', 'testdata/db/sync/*') }}
+          cache-directories: testdata/pkg
           cache-on-failure: true
 
       - name: Format
@@ -78,6 +83,7 @@ jobs:
         run: cargo build --locked --features git,generate
 
       - name: Test
+        timeout-minutes: 20
         run: |
           install -d -o nobody target/tmp testdata/pkg
           sudo -u nobody TMPDIR="$PWD/target/tmp" XDG_STATE_HOME=/tmp CARGO_HOME=/tmp/cargo cargo test --locked --features git,generate,mock --target-dir=/tmp -- --nocapture
