@@ -29,6 +29,8 @@ use globset::{Glob, GlobSet, GlobSetBuilder};
 use tr::tr;
 use url::Url;
 
+const NON_EXPANDABLE_DIRECTIVES: [&str; 2] = ["Pager", "PreBuildCommand"];
+
 #[derive(Debug, Default)]
 pub struct Alpm {
     alpm: Option<alpm::Alpm>,
@@ -578,9 +580,13 @@ impl Ini for ConfigParser<'_> {
     fn callback(&mut self, cb: Callback) -> Result<(), Self::Err> {
         let err = match cb.kind {
             CallbackKind::Directive(_, key, value) => {
-                let value = value
-                    .map(|value| expand_env_with(value, |name| var(name).ok()))
-                    .transpose()?;
+                let value = if NON_EXPANDABLE_DIRECTIVES.contains(&key) {
+                    value.map(str::to_string)
+                } else {
+                    value
+                        .map(|value| expand_env_with(value, |name| var(name).ok()))
+                        .transpose()?
+                };
                 self.parse_directive(key, value.as_deref())
             }
             CallbackKind::Section(section) => {
@@ -1500,7 +1506,8 @@ fn log(level: LogLevel, msg: &str, color: &mut Colors) {
 
 #[cfg(test)]
 mod env_tests {
-    use super::expand_env_with;
+    use super::{Config, ConfigParser, expand_env_with};
+    use cini::Ini;
     use std::collections::HashMap;
 
     fn expand(value: &str) -> String {
@@ -1564,6 +1571,31 @@ mod env_tests {
         assert_eq!(expand("$ HOME"), "$ HOME");
         assert_eq!(expand("$"), "$");
         assert_eq!(expand("$\\"), "$\\");
+    }
+
+    #[test]
+    fn preserves_non_expandable_directives() {
+        let mut config = Config::default();
+        let mut parser = ConfigParser {
+            config: &mut config,
+            section: None,
+            system_config: None,
+        };
+
+        parser
+            .parse(
+                None,
+                "[bin]\n\
+                 Pager = less -R -- \"$PAGER\"\n\
+                 PreBuildCommand = echo \"$PKGBASE\" \"${VERSION:-dev}\"\n",
+            )
+            .unwrap();
+
+        assert_eq!(config.pager_cmd.as_deref(), Some("less -R -- \"$PAGER\""));
+        assert_eq!(
+            config.pre_build_command.as_deref(),
+            Some("echo \"$PKGBASE\" \"${VERSION:-dev}\"")
+        );
     }
 }
 
