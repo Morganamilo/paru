@@ -43,14 +43,12 @@ use crate::query::print_upgrade_list;
 
 use std::env::{self, current_dir};
 use std::error::Error as StdError;
-use std::fs::read_to_string;
 use std::io::Write;
 
 use std::path::PathBuf;
 
 use ansiterm::Style;
 use anyhow::{Error, Result, bail};
-use cini::Ini;
 use fmt::print_target;
 
 use pkgbuild::PkgbuildRepo;
@@ -164,12 +162,6 @@ pub unsafe fn run<S: AsRef<str>>(args: &[S]) -> impl std::future::Future<Output 
 
 unsafe fn init<S: AsRef<str>>(args: &[S]) -> Result<Config> {
     let mut config = Config::new()?;
-
-    if let Some(ref config_path) = config.config_path {
-        let file = read_to_string(config_path)?;
-        let name = config_path.display().to_string();
-        config.parse(Some(name.as_str()), &file)?;
-    };
 
     for (key, value) in &config.env {
         unsafe { env::set_var(key, value) };

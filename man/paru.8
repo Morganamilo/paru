@@ -814,7 +814,7 @@ Overridden by \-\-clonedir.
 
 .TP
 .B PARU_CONF
-Overrides where paru will look for its config file.
+Path to a configuration file to use in place of the system and user files.
 
 .TP
 .B PARU_PAGER
@@ -824,13 +824,14 @@ than paru.conf.
 .SH FILES
 .TP
 .B CONFIG DIRECTORY
-The config directory is \fI$XDG_CONFIG_HOME/paru/\fR. If
-\fB$XDG_CONFIG_HOME\fR is unset, the config directory will fall back to
-\fI$HOME/.config/paru\fR.
+The user config directory is \fI$XDG_CONFIG_HOME/paru/\fR when
+\fBXDG_CONFIG_HOME\fR is an absolute path, and \fI$HOME/.config/paru/\fR
+otherwise.
 
-\fIparu.conf\fR is used to store all of paru's config options. See
+Paru reads \fI/etc/paru.conf\fR before \fIparu.conf\fR in the user config
+directory. See
 .BR paru.conf (5)
-for more about this file.
+for details on configuration precedence.
 
 .TP
 .B CACHE DIRECTORY
