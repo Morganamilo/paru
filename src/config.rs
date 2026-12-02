@@ -8,7 +8,7 @@ use crate::util::{get_provider, reopen_stdin};
 use crate::{alpm_debug_enabled, help, printtr, repo};
 
 use std::env::consts::ARCH;
-use std::env::var;
+use std::env::{VarError, var};
 use std::fmt;
 use std::fs::{OpenOptions, read_to_string, remove_file};
 use std::io::{BufRead, IsTerminal, stderr, stdin, stdout};
@@ -584,7 +584,7 @@ impl Ini for ConfigParser<'_> {
                     value.map(str::to_string)
                 } else {
                     value
-                        .map(|value| expand_env_with(value, |name| var(name).ok()))
+                        .map(|value| expand_env_with(value, |name| var(name)))
                         .transpose()?
                 };
                 self.parse_directive(key, value.as_deref())
@@ -716,10 +716,17 @@ enum ExpansionState {
 
 fn expand_env_with<F>(value: &str, mut resolve_var: F) -> Result<String>
 where
-    F: FnMut(&str) -> Option<String>,
+    F: FnMut(&str) -> Result<String, VarError>,
 {
     let mut expansion_state = ExpansionState::Text;
     let mut output = String::with_capacity(value.len());
+    let mut resolve_value = |name: &str| match resolve_var(name) {
+        Err(VarError::NotPresent) => Ok(String::new()),
+        Err(VarError::NotUnicode(_)) => {
+            bail!(tr!("invalid non-unicode environment variable '{}'", name))
+        }
+        Ok(value) => Ok(value),
+    };
 
     for character in value.chars() {
         expansion_state = match expansion_state {
@@ -766,7 +773,7 @@ where
                     name.push(character);
                     ExpansionState::Name(name)
                 } else {
-                    output.push_str(&resolve_var(&name).unwrap_or_default());
+                    output.push_str(&resolve_value(&name)?);
                     match character {
                         '$' => ExpansionState::Dollar,
                         '\\' => ExpansionState::Backslash(1),
@@ -787,7 +794,7 @@ where
                                     || character == '_'),
                         tr!("invalid environment variable '{}'", name)
                     );
-                    output.push_str(&resolve_var(&name).unwrap_or_default());
+                    output.push_str(&resolve_value(&name)?);
                     ExpansionState::Text
                 } else {
                     name.push(character);
@@ -813,7 +820,7 @@ where
             output.push('$');
         }
         ExpansionState::Name(name) => {
-            output.push_str(&resolve_var(&name).unwrap_or_default());
+            output.push_str(&resolve_value(&name)?);
         }
         ExpansionState::NameBraced(_) => {
             bail!(tr!("unclosed environment variable expansion"));
@@ -1509,10 +1516,17 @@ mod env_tests {
     use super::{Config, ConfigParser, expand_env_with};
     use cini::Ini;
     use std::collections::HashMap;
+    use std::env::VarError;
+    use std::{ffi::OsString, os::unix::ffi::OsStringExt};
 
     fn expand(value: &str) -> String {
         let vars = vars();
-        expand_env_with(value, |name| vars.get(name).map(|value| value.to_string())).unwrap()
+        expand_env_with(value, |name| {
+            vars.get(name)
+                .map(|value| value.to_string())
+                .ok_or(VarError::NotPresent)
+        })
+        .unwrap()
     }
 
     fn vars() -> HashMap<&'static str, &'static str> {
@@ -1526,13 +1540,26 @@ mod env_tests {
 
     #[test]
     fn errors_on_invalid_name() {
-        assert!(expand_env_with("${HOME-}", |_| None::<String>).is_err());
-        assert!(expand_env_with("${}", |_| None::<String>).is_err());
+        assert!(expand_env_with("${HOME-}", |_| Ok(String::new())).is_err());
+        assert!(expand_env_with("${}", |_| Ok(String::new())).is_err());
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn errors_on_non_unicode_name() {
+        let result = expand_env_with("$BIRB", |_| {
+            Err(VarError::NotUnicode(OsString::from_vec(vec![0xff])))
+        });
+
+        assert_eq!(
+            result.unwrap_err().to_string(),
+            "invalid non-unicode environment variable 'BIRB'"
+        );
     }
 
     #[test]
     fn errors_on_unclosed_braced() {
-        assert!(expand_env_with("${HOME", |_| None::<String>).is_err());
+        assert!(expand_env_with("${HOME", |_| Ok(String::new())).is_err());
     }
 
     #[test]
