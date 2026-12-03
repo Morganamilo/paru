@@ -130,8 +130,8 @@ fn cache_clean_preserves_pacman_status_and_aur_cleanup() {
             assert_eq!(dir.join("capture").exists(), mode != "aur", "{mode}");
             assert_eq!(dir.join("build/fixture").exists(), mode == "repo", "{mode}");
             assert_eq!(
-                dir.join("cache/paru/diff/fixture.diff").exists(),
-                mode == "repo",
+                fs::read(dir.join("cache/paru/diff/fixture.diff")).unwrap(),
+                b"saved diff",
                 "{mode}",
             );
             assert_eq!(
@@ -143,12 +143,25 @@ fn cache_clean_preserves_pacman_status_and_aur_cleanup() {
 }
 
 #[test]
+fn full_cache_clean_preserves_saved_diffs() {
+    let tmp = tempfile::tempdir().unwrap();
+    let dir = tmp.path();
+    cache_clean_fixture(dir, 0);
+    let result = output(command(dir).args(["-Scc", "--delete", "--noconfirm", "--mode", "aur"]));
+    assert!(result.status.success(), "{result:?}");
+    assert_eq!(
+        fs::read(dir.join("cache/paru/diff/fixture.diff")).unwrap(),
+        b"saved diff",
+    );
+}
+
+#[test]
 fn cache_clean_reports_aur_cleanup_failure() {
     let tmp = tempfile::tempdir().unwrap();
     let dir = tmp.path();
     cache_clean_fixture(dir, 0);
-    fs::remove_dir_all(dir.join("cache/paru/diff")).unwrap();
-    fs::write(dir.join("cache/paru/diff"), "not a directory").unwrap();
+    fs::remove_dir_all(dir.join("build")).unwrap();
+    fs::write(dir.join("build"), "not a directory").unwrap();
     let result = output(command(dir).args(["-Sc", "--delete", "--noconfirm"]));
     assert_eq!(result.status.code(), Some(1), "{result:?}");
     assert!(dir.join("capture").exists());

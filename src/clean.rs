@@ -5,7 +5,7 @@ use crate::print_error;
 use crate::printtr;
 use crate::util::ask;
 
-use std::fs::{DirEntry, read_dir, remove_dir_all, remove_file, set_permissions};
+use std::fs::{DirEntry, read_dir, remove_dir_all, set_permissions};
 
 use std::os::unix::fs::PermissionsExt;
 use std::path::Path;
@@ -44,41 +44,9 @@ pub fn clean(config: &Config) -> Result<i32> {
         if ask(config, &question, !remove_all) {
             clean_aur(config, keep_installed, keep_current, remove_all, rm)?;
         }
-
-        printtr!("\nDiff Directory: {}", config.fetch.diff_dir.display());
-
-        let question = tr!("Do you want to remove all saved diffs?");
-        if ask(config, &question, true) {
-            clean_diff(config)?;
-        }
     }
 
     Ok(ret)
-}
-
-fn clean_diff(config: &Config) -> Result<()> {
-    if !config.fetch.diff_dir.exists() {
-        return Ok(());
-    }
-
-    let diffs = read_dir(&config.fetch.diff_dir).with_context(|| {
-        tr!(
-            "can't open diff dir: {}",
-            config.fetch.diff_dir.display().to_string()
-        )
-    })?;
-
-    for diff in diffs {
-        let diff = diff?;
-
-        if !diff.file_type()?.is_dir() && diff.path().extension().map(|s| s == "diff") == Some(true)
-        {
-            remove_file(diff.path())
-                .with_context(|| tr!("could not remove '{}'", diff.path().display().to_string()))?;
-        }
-    }
-
-    Ok(())
 }
 
 fn clean_aur(
