@@ -830,6 +830,10 @@ msgstr ""
 msgid "package list does not match srcinfo"
 msgstr ""
 
+#: src/install.rs:587
+msgid "package list contains different output directories"
+msgstr ""
+
 #: src/install.rs:603
 msgid "{}-{} is up to date -- skipping build"
 msgstr ""
@@ -993,6 +997,10 @@ msgstr ""
 
 #: src/install.rs:2336
 msgid "Paging with less. Press 'q' to quit or 'h' for help."
+msgstr ""
+
+#: src/install.rs:2374
+msgid "Press 'q' to finish reviewing and continue, 'h' for help"
 msgstr ""
 
 #: src/install.rs:2381
