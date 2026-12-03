@@ -719,7 +719,9 @@ where
     let mut expansion_state = ExpansionState::Text;
     let mut output = String::with_capacity(value.len());
     let mut resolve_value = |name: &str| match resolve_var(name) {
-        Err(VarError::NotPresent) => Ok(String::new()),
+        Err(VarError::NotPresent) => {
+            bail!(tr!("undefined environment variable '{}'", name))
+        }
         Err(VarError::NotUnicode(_)) => {
             bail!(tr!("invalid non-unicode environment variable '{}'", name))
         }
@@ -1562,6 +1564,16 @@ mod env_tests {
     }
 
     #[test]
+    fn errors_on_undefined() {
+        let result = expand_env_with("$UNDEFINED", |_| Err(VarError::NotPresent));
+
+        assert_eq!(
+            result.unwrap_err().to_string(),
+            "undefined environment variable 'UNDEFINED'"
+        );
+    }
+
+    #[test]
     fn errors_with_file_position_on_include() {
         let directory = tempfile::tempdir().unwrap();
         let included_file = directory.path().join("included.conf");
@@ -1616,11 +1628,6 @@ mod env_tests {
     #[test]
     fn expands_simple() {
         assert_eq!(expand("$HOME"), "/home/user");
-    }
-
-    #[test]
-    fn expands_undefined_to_empty() {
-        assert_eq!(expand("$UNDEFINED"), "");
     }
 
     #[test]
