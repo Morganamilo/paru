@@ -427,11 +427,7 @@ fn handle_chroot(config: &Config) -> Result<i32> {
             .as_deref()
             .unwrap_or("/etc/pacman.conf")
             .to_string(),
-        makepkg_conf: config
-            .makepkg_conf
-            .as_deref()
-            .unwrap_or("/etc/makepkg.conf")
-            .to_string(),
+        makepkg_conf: config.makepkg_conf.clone(),
         mflags: config.mflags.clone(),
         ro: Default::default(),
         rw: Default::default(),
