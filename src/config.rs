@@ -30,6 +30,7 @@ use tr::tr;
 use url::Url;
 
 const NON_EXPANDABLE_DIRECTIVES: [&str; 2] = ["Pager", "PreBuildCommand"];
+const NON_EXPANDABLE_DIRECTIVE_SECTIONS: [&str; 1] = ["env"];
 
 #[derive(Debug, Default)]
 pub struct Alpm {
@@ -579,7 +580,12 @@ impl Ini for ConfigParser<'_> {
 
     fn callback(&mut self, cb: Callback) -> Result<(), Self::Err> {
         let err = match cb.kind {
-            CallbackKind::Directive(_, key, value) => if NON_EXPANDABLE_DIRECTIVES.contains(&key) {
+            CallbackKind::Directive(_, key, value) => if NON_EXPANDABLE_DIRECTIVES.contains(&key)
+                || self
+                    .section
+                    .as_deref()
+                    .is_some_and(|section| NON_EXPANDABLE_DIRECTIVE_SECTIONS.contains(&section))
+            {
                 Ok(value.map(str::to_string))
             } else {
                 value
@@ -1635,6 +1641,25 @@ mod env_tests {
         assert_eq!(expand("$ HOME"), "$ HOME");
         assert_eq!(expand("$"), "$");
         assert_eq!(expand("$\\"), "$\\");
+    }
+
+    #[test]
+    fn preserves_non_expandable_directive_sections() {
+        let mut config = Config::default();
+        let mut parser = ConfigParser {
+            config: &mut config,
+            section: None,
+            system_config: None,
+        };
+
+        parser
+            .parse(None, "[env]\nLD_LIBRARY_PATH = $ORIGIN/$LIB\n")
+            .unwrap();
+
+        assert_eq!(
+            config.env,
+            vec![("LD_LIBRARY_PATH".to_string(), "$ORIGIN/$LIB".to_string())]
+        );
     }
 
     #[test]
