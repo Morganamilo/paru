@@ -37,10 +37,13 @@ that paru already loaded, the system settings are applied once, before the
 user file. If the system file declares a section, its last section applies to
 directives following the include until the next section header.
 
-Environment variables in options are expanded using shell-like syntax (e.g.
-\fB$VAR\fR, \fB${VAR}\fR). Environment variable names can contain letters,
-numbers, and underscores. Invalid names and undefined variables result in
-errors.
+Environment variables in options are expanded using \fB$VAR\fR or
+\fB${VAR}\fR syntax from the environment sourced at startup. Environment
+variable names can contain letters, numbers, and underscores. Invalid names
+and undefined variables result in errors. Special characters like the dollar
+sign can be escaped with a backslash and preserved as literals (e.g.
+\fB\e$VAR\fR becomes \fB$VAR\fR). Some options (\fBPager\fR and
+\fBPreBuildCommand\fR) do not support environment variable expansion.
 
 .SH OPTIONS
 Options belonging to the [options] section.
