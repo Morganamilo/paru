@@ -579,16 +579,14 @@ impl Ini for ConfigParser<'_> {
 
     fn callback(&mut self, cb: Callback) -> Result<(), Self::Err> {
         let err = match cb.kind {
-            CallbackKind::Directive(_, key, value) => {
-                let value = if NON_EXPANDABLE_DIRECTIVES.contains(&key) {
-                    value.map(str::to_string)
-                } else {
-                    value
-                        .map(|value| expand_env_with(value, |name| var(name)))
-                        .transpose()?
-                };
-                self.parse_directive(key, value.as_deref())
+            CallbackKind::Directive(_, key, value) => if NON_EXPANDABLE_DIRECTIVES.contains(&key) {
+                Ok(value.map(str::to_string))
+            } else {
+                value
+                    .map(|value| expand_env_with(value, |name| var(name)))
+                    .transpose()
             }
+            .and_then(|value| self.parse_directive(key, value.as_deref())),
             CallbackKind::Section(section) => {
                 self.section = Some(section.to_string());
                 if !matches!(section, "options" | "bin" | "env")
@@ -1517,6 +1515,7 @@ mod env_tests {
     use cini::Ini;
     use std::collections::HashMap;
     use std::env::VarError;
+    use std::fs;
     use std::{ffi::OsString, os::unix::ffi::OsStringExt};
 
     fn expand(value: &str) -> String {
@@ -1560,6 +1559,37 @@ mod env_tests {
     #[test]
     fn errors_on_unclosed_braced() {
         assert!(expand_env_with("${HOME", |_| Ok(String::new())).is_err());
+    }
+
+    #[test]
+    fn errors_with_file_position_on_include() {
+        let directory = tempfile::tempdir().unwrap();
+        let included_file = directory.path().join("included.conf");
+        fs::write(
+            &included_file,
+            "[options]\n\
+             CloneDir = ${HOME-}\n",
+        )
+        .unwrap();
+        let mut config = Config::default();
+        let mut parser = ConfigParser {
+            config: &mut config,
+            section: None,
+            system_config: None,
+        };
+
+        let result = parser.parse(
+            Some("main.conf"),
+            &format!("Include = {}\n", included_file.display()),
+        );
+
+        assert_eq!(
+            result.unwrap_err().to_string(),
+            format!(
+                "main.conf:1: {}:2: invalid environment variable 'HOME-'",
+                included_file.display()
+            )
+        );
     }
 
     #[test]
