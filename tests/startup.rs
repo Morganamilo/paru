@@ -1821,7 +1821,22 @@ fn config_environment_reaches_help_before_threads_start() {
 
 #[test]
 fn chroot_builds_use_the_package_list_destination() {
-    for destination in ["absolute", "relative", "default", "extra-output", "mixed"] {
+    for (destination, config_source) in [
+        ("absolute", "explicit"),
+        ("relative", "explicit"),
+        ("default", "explicit"),
+        ("extra-output", "explicit"),
+        ("mixed", "explicit"),
+        ("default", "none"),
+        ("default", "masked"),
+        ("absolute", "xdg"),
+        ("absolute", "relative-xdg"),
+        ("absolute", "legacy"),
+        ("absolute", "environment"),
+        ("absolute", "mflags"),
+        ("absolute", "mflags-default"),
+        ("absolute", "mflags-sign"),
+    ] {
         let tmp = tempfile::tempdir().unwrap();
         let root = tmp.path().canonicalize().unwrap();
         let dir = root.as_path();
@@ -1848,12 +1863,49 @@ fn chroot_builds_use_the_package_list_destination() {
             "relative" => "PKGDEST='package output'\n".to_string(),
             _ => String::new(),
         };
-        fs::write(dir.join("makepkg.conf"), setting).unwrap();
+        fs::write(dir.join("makepkg.conf"), &setting).unwrap();
+        let xdg_name = r"config:with\escapes";
+        let xdg_dir = if config_source == "relative-xdg" {
+            recipe.join("subdir").join(xdg_name)
+        } else {
+            dir.join(xdg_name)
+        };
+        let xdg_conf = xdg_dir.join("pacman/makepkg.conf");
+        let legacy_conf = dir.join(".makepkg.conf");
+        match config_source {
+            "none" => (),
+            "legacy" => fs::write(&legacy_conf, &setting).unwrap(),
+            "masked" => {
+                fs::create_dir_all(xdg_conf.parent().unwrap()).unwrap();
+                std::os::unix::fs::symlink("/dev/null", &xdg_conf).unwrap();
+                fs::write(&legacy_conf, "PKGDEST=other\n").unwrap();
+            }
+            _ => {
+                fs::create_dir_all(xdg_conf.parent().unwrap()).unwrap();
+                fs::write(&xdg_conf, &setting).unwrap();
+                fs::write(&legacy_conf, "PKGDEST=other\n").unwrap();
+            }
+        }
         let makepkg = script(
             dir,
             "makepkg",
-            "test \"$1\" = --config\n\
-             . \"$2\"\nshift 2\n\
+            "conf=${MAKEPKG_CONF:-/etc/makepkg.conf}\n\
+             while :; do\n\
+               case \"$1\" in\n\
+                 --config|--conf) conf=$2; shift 2;;\n\
+                 --config=*|--conf=*) conf=${1#*=}; shift;;\n\
+                 --di=*) cd \"${1#*=}\"; shift;;\n\
+                 --sign) shift;;\n\
+                 *) break;;\n\
+               esac\n\
+             done\n\
+             if test \"$conf\" != /etc/makepkg.conf; then\n\
+               . \"$conf\"\n\
+             elif test -r \"$XDG_CONFIG_HOME/pacman/makepkg.conf\"; then\n\
+               . \"$XDG_CONFIG_HOME/pacman/makepkg.conf\"\n\
+             elif test -r \"$HOME/.makepkg.conf\"; then\n\
+               . \"$HOME/.makepkg.conf\"\n\
+             fi\n\
              test \"$*\" = '--packagelist --ignorearch'\n\
              printf 'packagelist\\n' >> \"$PARU_TEST_CAPTURE\"\n\
              dest=${PKGDEST:-$PWD}\nmkdir -p \"$dest\"\n\
@@ -1867,7 +1919,8 @@ fn chroot_builds_use_the_package_list_destination() {
         script(
             dir,
             "makechrootpkg",
-            "case \" $* \" in\n\
+            "printf '%s\\n' invocation \"$@\" >> \"$PARU_TEST_CAPTURE.args\"\n\
+             case \" $* \" in\n\
                *' -ofA '*) printf 'prepare\\n' >> \"$PARU_TEST_CAPTURE\";;\n\
                *' -feA '*)\n\
                  printf 'build=%s\\n' \"${PKGDEST-unset}\" >> \"$PARU_TEST_CAPTURE\"\n\
@@ -1895,10 +1948,14 @@ fn chroot_builds_use_the_package_list_destination() {
             "case \"$1\" in cp|arch-nspawn|-v) exit 0;; esac\nexec \"$@\"",
         );
         script(dir, "arch-nspawn", "exit 0");
+        let makepkg_setting = match config_source {
+            "explicit" => format!("MakepkgConf = {}/makepkg.conf\n", dir.display()),
+            _ => String::new(),
+        };
         fs::write(
             dir.join("paru.conf"),
             format!(
-                "[options]\nSkipReview\nChroot = {0}/chroot\nMakepkgConf = {0}/makepkg.conf\n\
+                "[options]\nSkipReview\nChroot = {0}/chroot\n{6}\
                  [bin]\nPacmanConf = {1}\nMakepkg = {2}\nPacman = {3}\nSudo = {4}\n\
                  [fixture]\nPath = {5}\n",
                 dir.display(),
@@ -1907,6 +1964,7 @@ fn chroot_builds_use_the_package_list_destination() {
                 pacman.display(),
                 sudo.display(),
                 recipe.display(),
+                makepkg_setting,
             ),
         )
         .unwrap();
@@ -1914,16 +1972,39 @@ fn chroot_builds_use_the_package_list_destination() {
             std::env::split_paths(&std::env::var_os("PATH").unwrap_or_default()),
         ))
         .unwrap();
-        let result = output(
-            command(dir)
-                .env("PATH", path)
-                .env("PARU_TEST_DESTINATION", destination)
-                .env_remove("PKGDEST")
-                .env_remove("MAKEPKG_CONF")
-                .args(["-S", "--pkgbuilds", "--noconfirm", "--config"])
-                .arg(dir.join("pacman.conf"))
-                .args(["fixture/fixture-one", "fixture/fixture-two"]),
-        );
+        let xdg_env = if config_source == "relative-xdg" {
+            Path::new(xdg_name)
+        } else {
+            xdg_dir.as_path()
+        };
+        let mut cmd = command(dir);
+        cmd.env("PATH", path)
+            .env("PARU_TEST_DESTINATION", destination)
+            .env("XDG_CONFIG_HOME", xdg_env)
+            .env_remove("PKGDEST")
+            .env_remove("MAKEPKG_CONF")
+            .args(["-S", "--pkgbuilds", "--noconfirm", "--config"])
+            .arg(dir.join("pacman.conf"));
+        if matches!(config_source, "environment" | "mflags-default") {
+            cmd.env("MAKEPKG_CONF", dir.join("makepkg.conf"));
+        }
+        match config_source {
+            "mflags" => {
+                cmd.arg(format!("--mflags=--conf={}/makepkg.conf", dir.display()));
+            }
+            "mflags-default" => {
+                cmd.arg("--mflags=--conf /etc/makepkg.conf");
+            }
+            "relative-xdg" => {
+                cmd.arg("--mflags=--di=subdir");
+            }
+            "mflags-sign" => {
+                cmd.arg("--mflags=--sign");
+            }
+            _ => (),
+        }
+        cmd.args(["fixture/fixture-one", "fixture/fixture-two"]);
+        let result = output(&mut cmd);
         assert!(!result.status.success(), "{destination}: {result:?}");
         let capture = fs::read_to_string(dir.join("capture")).unwrap_or_else(|err| {
             panic!(
@@ -1933,6 +2014,42 @@ fn chroot_builds_use_the_package_list_destination() {
                 String::from_utf8_lossy(&result.stderr),
             )
         });
+        let args = fs::read_to_string(dir.join("capture.args")).unwrap();
+        let expected_config = match config_source {
+            "xdg" | "relative-xdg" | "mflags-default" | "mflags-sign" => Some(xdg_conf),
+            "legacy" => Some(legacy_conf),
+            _ => None,
+        };
+        let invocations = args.split("invocation\n").skip(1).collect::<Vec<_>>();
+        assert_eq!(
+            invocations.len(),
+            if destination == "mixed" { 1 } else { 2 }
+        );
+        for invocation in invocations {
+            let (devtools, makepkg) = invocation.split_once("--\n").unwrap();
+            let staging = "BUILDDIR=/build\nPKGDEST=/pkgdest\nSRCDEST=/srcdest\nSRCPKGDEST=/srcpkgdest\nLOGDEST=/logdest\n";
+            if let Some(config) = &expected_config {
+                let config = config
+                    .to_str()
+                    .unwrap()
+                    .replace('\\', "\\\\")
+                    .replace(':', "\\:");
+                let bind = format!("-D\n{config}:/build/.makepkg.conf\n");
+                assert!(devtools.contains(&bind), "{config_source}: {invocation}");
+                assert!(makepkg.contains(staging), "{config_source}: {invocation}");
+                let nosign = makepkg.find("--nosign\n").unwrap();
+                if config_source == "mflags-sign" {
+                    assert!(nosign < makepkg.find("--sign\n").unwrap(), "{invocation}");
+                }
+            } else {
+                assert!(!devtools.contains("-D\n"), "{config_source}: {invocation}");
+                assert!(!makepkg.contains(staging), "{config_source}: {invocation}");
+                assert!(
+                    !makepkg.contains("--nosign\n"),
+                    "{config_source}: {invocation}"
+                );
+            }
+        }
         if destination == "mixed" {
             assert_eq!(capture, "prepare\npackagelist\n", "{result:?}");
         } else {

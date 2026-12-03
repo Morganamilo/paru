@@ -2455,11 +2455,7 @@ fn chroot(config: &Config) -> Chroot {
             .as_deref()
             .unwrap_or("/etc/pacman.conf")
             .to_string(),
-        makepkg_conf: config
-            .makepkg_conf
-            .as_deref()
-            .unwrap_or("/etc/makepkg.conf")
-            .to_string(),
+        makepkg_conf: config.makepkg_conf.clone(),
         mflags: config.mflags.clone(),
 
         ro: Default::default(),
