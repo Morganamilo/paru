@@ -575,24 +575,40 @@ struct ConfigParser<'a> {
     system_config: Option<(PathBuf, Option<String>)>,
 }
 
+struct DirectiveStatus {
+    recognized: bool,
+}
+
 impl Ini for ConfigParser<'_> {
     type Err = Error;
 
     fn callback(&mut self, cb: Callback) -> Result<(), Self::Err> {
         let err = match cb.kind {
-            CallbackKind::Directive(_, key, value) => if NON_EXPANDABLE_DIRECTIVES.contains(&key)
-                || self
-                    .section
-                    .as_deref()
-                    .is_some_and(|section| NON_EXPANDABLE_DIRECTIVE_SECTIONS.contains(&section))
-            {
-                Ok(value.map(str::to_string))
-            } else {
-                value
-                    .map(|value| expand_env_with(value, |name| var(name)))
-                    .transpose()
+            CallbackKind::Directive(_, key, value) => {
+                let expanded = if NON_EXPANDABLE_DIRECTIVES.contains(&key)
+                    || self
+                        .section
+                        .as_deref()
+                        .is_some_and(|section| NON_EXPANDABLE_DIRECTIVE_SECTIONS.contains(&section))
+                {
+                    Ok(value.map(str::to_string))
+                } else {
+                    value
+                        .map(|value| expand_env_with(value, |name| var(name)))
+                        .transpose()
+                };
+
+                match expanded {
+                    Err(error) => match key {
+                        "Include" => Err(error),
+                        _ => match self.parse_directive(key, value) {
+                            Ok(DirectiveStatus { recognized: false }) => Ok(()),
+                            _ => Err(error),
+                        },
+                    },
+                    Ok(value) => self.parse_directive(key, value.as_deref()).map(|_| ()),
+                }
             }
-            .and_then(|value| self.parse_directive(key, value.as_deref())),
             CallbackKind::Section(section) => {
                 self.section = Some(section.to_string());
                 if !matches!(section, "options" | "bin" | "env")
@@ -666,7 +682,7 @@ impl<'a> ConfigParser<'a> {
         })
     }
 
-    fn parse_directive(&mut self, key: &str, value: Option<&str>) -> Result<()> {
+    fn parse_directive(&mut self, key: &str, value: Option<&str>) -> Result<DirectiveStatus> {
         if key == "Include" {
             let value = match value {
                 Some(value) => value,
@@ -677,7 +693,7 @@ impl<'a> ConfigParser<'a> {
                 if let Some((_, Some(section))) = &self.system_config {
                     self.section = Some(section.clone());
                 }
-                return Ok(());
+                return Ok(DirectiveStatus { recognized: true });
             }
 
             let ini = read_to_string(value)?;
@@ -688,7 +704,7 @@ impl<'a> ConfigParser<'a> {
                 .parse_with_section(section, Some(value), &ini)?
                 .map(|s| s.to_string());
             self.section = section;
-            return Ok(());
+            return Ok(DirectiveStatus { recognized: true });
         }
 
         let section = match &self.section {
@@ -1199,7 +1215,12 @@ then initialise it with:
         false
     }
 
-    fn parse_repo(&mut self, repo: &str, key: &str, value: Option<&str>) -> Result<()> {
+    fn parse_repo(
+        &mut self,
+        repo: &str,
+        key: &str,
+        value: Option<&str>,
+    ) -> Result<DirectiveStatus> {
         let enabled = value != Some("no");
         let value = value.context(tr!("key can not be empty"));
 
@@ -1211,13 +1232,16 @@ then initialise it with:
             "Depth" => repo.depth = value?.parse()?,
             "SkipReview" => repo.skip_review = enabled,
             "GenerateSrcinfo" => repo.force_srcinfo = enabled,
-            _ => eprintln!("{}", tr!("error: unknown option '{}' in repo", key)),
+            _ => {
+                eprintln!("{}", tr!("error: unknown option '{}' in repo", key));
+                return Ok(DirectiveStatus { recognized: false });
+            }
         }
 
-        Ok(())
+        Ok(DirectiveStatus { recognized: true })
     }
 
-    fn parse_env(&mut self, key: &str, value: Option<&str>) -> Result<()> {
+    fn parse_env(&mut self, key: &str, value: Option<&str>) -> Result<DirectiveStatus> {
         let value = value.context(tr!("key can not be empty"))?;
 
         ensure!(!key.is_empty(), tr!("key can not be empty"));
@@ -1228,10 +1252,10 @@ then initialise it with:
         );
 
         self.env.push((key.to_owned(), value.to_string()));
-        Ok(())
+        Ok(DirectiveStatus { recognized: true })
     }
 
-    fn parse_bin(&mut self, key: &str, value: Option<&str>) -> Result<()> {
+    fn parse_bin(&mut self, key: &str, value: Option<&str>) -> Result<DirectiveStatus> {
         let value = value
             .map(|s| s.to_string())
             .ok_or_else(|| anyhow!(tr!("key can not be empty")))?;
@@ -1255,16 +1279,19 @@ then initialise it with:
             "FileManagerFlags" => update_config_list(&mut self.fm_flags, &value),
             "ChrootFlags" => update_config_list(&mut self.chroot_flags, &value),
             "PreBuildCommand" => self.pre_build_command = Some(value),
-            _ => eprintln!(
-                "{}",
-                tr!("error: unknown option '{}' in section [bin]", key)
-            ),
+            _ => {
+                eprintln!(
+                    "{}",
+                    tr!("error: unknown option '{}' in section [bin]", key)
+                );
+                return Ok(DirectiveStatus { recognized: false });
+            }
         };
 
-        Ok(())
+        Ok(DirectiveStatus { recognized: true })
     }
 
-    fn parse_option(&mut self, key: &str, value: Option<&str>) -> Result<()> {
+    fn parse_option(&mut self, key: &str, value: Option<&str>) -> Result<DirectiveStatus> {
         let enabled = value != Some("no");
         let mut ok1 = true;
         let mut ok2 = true;
@@ -1331,7 +1358,7 @@ then initialise it with:
         }
 
         if ok1 {
-            return Ok(());
+            return Ok(DirectiveStatus { recognized: true });
         }
 
         let has_value = value.is_some();
@@ -1389,14 +1416,15 @@ then initialise it with:
             eprintln!(
                 "{}",
                 tr!("error: unknown option '{}' in section [options]", key)
-            )
+            );
+            Ok(DirectiveStatus { recognized: false })
         } else {
             ensure!(
                 ok1 || has_value,
                 tr!("option '{}' does not take a value", key)
             );
+            Ok(DirectiveStatus { recognized: true })
         }
-        Ok(())
     }
 
     pub fn aur_namespace(&self) -> &'static str {
@@ -1519,7 +1547,7 @@ fn log(level: LogLevel, msg: &str, color: &mut Colors) {
 
 #[cfg(test)]
 mod env_tests {
-    use super::{Config, ConfigParser, expand_env_with};
+    use super::{Config, ConfigParser, SortMode, expand_env_with};
     use cini::Ini;
     use std::collections::HashMap;
     use std::env::VarError;
@@ -1543,6 +1571,26 @@ mod env_tests {
         ]
         .into_iter()
         .collect()
+    }
+
+    #[test]
+    fn errors_on_include_expansion_instead_of_parsing() {
+        let directory = tempfile::tempdir().unwrap();
+        fs::write(directory.path().join("$UNDEFINED"), "[options]\nBottomUp\n").unwrap();
+        let mut config = Config::default();
+        let mut parser = ConfigParser {
+            config: &mut config,
+            section: None,
+            system_config: None,
+        };
+
+        let result = parser.parse(
+            None,
+            &format!("Include = {}/$UNDEFINED\n", directory.path().display()),
+        );
+
+        assert!(result.is_err());
+        assert_eq!(config.sort_mode, SortMode::Auto);
     }
 
     #[test]
@@ -1634,6 +1682,27 @@ mod env_tests {
     #[test]
     fn expands_simple() {
         assert_eq!(expand("$HOME"), "/home/user");
+    }
+
+    #[test]
+    fn ignores_undefined_in_unrecognized_options() {
+        let mut config = Config::default();
+        let mut parser = ConfigParser {
+            config: &mut config,
+            section: None,
+            system_config: None,
+        };
+
+        parser
+            .parse(
+                None,
+                "[options]\n\
+                 BottomUp\n\
+                 Unrecognized = $UNDEFINED\n",
+            )
+            .unwrap();
+
+        assert_eq!(config.sort_mode, SortMode::BottomUp);
     }
 
     #[test]
