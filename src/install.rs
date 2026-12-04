@@ -2091,12 +2091,12 @@ fn file_manager(
     repos: &[ReviewedRepo],
 ) -> Result<tempfile::TempDir> {
     let pkgs = repos.iter().map(|r| r.name.as_str()).collect::<Vec<_>>();
-    let changed = repos
+    let seen = repos
         .iter()
-        .filter(|r| r.changed() && r.seen.is_some())
+        .filter(|r| r.seen.is_some())
         .collect::<Vec<_>>();
-    let has_diff = changed.iter().map(|r| r.name.as_str()).collect::<Vec<_>>();
-    let diffs = review_diffs(fetch, &changed)?;
+    let has_diff = seen.iter().map(|r| r.name.as_str()).collect::<Vec<_>>();
+    let diffs = review_diffs(fetch, &seen)?;
     std::fs::create_dir_all(&fetch.diff_dir)?;
     for (pkg, diff) in has_diff.iter().zip(diffs) {
         std::fs::write(fetch.diff_dir.join(format!("{pkg}.diff")), diff)?;

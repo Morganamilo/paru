@@ -1034,6 +1034,41 @@ fn file_manager_reviews_the_full_tree_with_an_upstream_aur_seen_tag() {
 }
 
 #[test]
+fn file_manager_creates_empty_diff_for_already_reviewed_repo() {
+    let repo = PkgbuildReview::new("GenerateSrcinfo\n", false);
+    repo.push(1);
+    let fm = script(
+        repo.tmp.path(),
+        "file-manager",
+        "if test -e \"$1/fixture.diff\"; then\n\
+             cat \"$1/fixture.diff\" > \"${PARU_TEST_CAPTURE%/*}/reviewed\"\n\
+         else\n\
+             rm -f \"${PARU_TEST_CAPTURE%/*}/reviewed\"\n\
+         fi\n\
+         printf 'review\\n' >> \"$PARU_TEST_CAPTURE\"",
+    );
+    let args = ["-Sy", "--fm", fm.to_str().unwrap()];
+    let reviewed_path = repo.tmp.path().join("reviewed");
+
+    let output = repo.run(&args, "y\n");
+    assert!(output.status.success(), "{output:?}");
+    assert!(!reviewed_path.exists());
+    assert_eq!(repo.tree("AUR_SEEN"), repo.tree("HEAD"));
+
+    let output = repo.run(&args, "y\n");
+    assert!(output.status.success(), "{output:?}");
+    assert!(reviewed_path.exists());
+    let reviewed = fs::read_to_string(&reviewed_path).unwrap();
+    assert_eq!(reviewed, "\n");
+
+    repo.push(2);
+    let output = repo.run(&args, "y\n");
+    assert!(output.status.success(), "{output:?}");
+    let reviewed = fs::read_to_string(&reviewed_path).unwrap();
+    assert!(reviewed.contains("+pkgver=2"), "{reviewed}");
+}
+
+#[test]
 fn interrupted_pkgbuild_diff_keeps_the_accepted_checkout() {
     for phase in ["merge-tree", "diff"] {
         let mut repo = PkgbuildReview::new("", true);
