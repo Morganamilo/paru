@@ -539,9 +539,9 @@ impl Installer {
 
         if let Some(ov) = pkg_override {
             if let Some(conf) = ov.makepkg_conf {
-                config.makepkg_conf = Some(conf.clone());
+                config.makepkg_conf = Some(conf);
                 if config.chroot {
-                    self.chroot.makepkg_conf = conf;
+                    self.chroot.makepkg_conf.clone_from(&config.makepkg_conf);
                     sync_chroot_conf = true;
                 }
             }
@@ -2323,6 +2323,17 @@ fn print_dir(
     Ok(())
 }
 
+fn less_prompt_escape(s: &str) -> String {
+    let mut out = String::with_capacity(s.len());
+    for c in s.chars().filter(|&c| c != '$') {
+        if matches!(c, '?' | ':' | '.' | '%' | '\\') {
+            out.push('\\');
+        }
+        out.push(c);
+    }
+    out
+}
+
 fn print_review_diff(config: &Config, stdin: &mut impl Write, diff: &str, indent: bool) {
     let c = config.color;
     let indent = if indent { "    " } else { "" };
@@ -2419,9 +2430,12 @@ pub(crate) fn review(
                 exec::RAISE_SIGPIPE.store(false, Ordering::Relaxed);
                 let mut command = Command::new("sh");
 
-                if std::env::var("LESS").is_err() {
-                    command.env("LESS", "SRXF");
+                let mut less = var("LESS").unwrap_or_else(|_| "SRXF".to_string());
+                if pager_unconfigured && pager == "less" {
+                    let prompt = tr!("Press 'q' to finish reviewing and continue, 'h' for help");
+                    less = format!("-Ps{}$ {}", less_prompt_escape(&prompt), less);
                 }
+                command.env("LESS", less);
                 command.arg("-c").arg(&pager).stdin(Stdio::piped());
                 let mut child = exec::spawn(&mut command)?;
 
@@ -2502,11 +2516,7 @@ fn chroot(config: &Config) -> Chroot {
             .as_deref()
             .unwrap_or("/etc/pacman.conf")
             .to_string(),
-        makepkg_conf: config
-            .makepkg_conf
-            .as_deref()
-            .unwrap_or("/etc/makepkg.conf")
-            .to_string(),
+        makepkg_conf: config.makepkg_conf.clone(),
         mflags: config.mflags.clone(),
 
         ro: Default::default(),

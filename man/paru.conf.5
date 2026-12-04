@@ -5,21 +5,37 @@
 paru.conf \- paru configuration file
 
 .SH SYNOPSIS
-$PARU_CONF, $XDG_CONFIG_HOME/paru/paru.conf, $HOME/.config/paru/paru.conf, /etc/paru.conf
+/etc/paru.conf, $XDG_CONFIG_HOME/paru/paru.conf, $HOME/.config/paru/paru.conf, $PARU_CONF
 
 .SH DESCRIPTION
 Paru's config file. Based on the format used by
 .BR pacman.conf (5)
 
-Paru first attempts to read the file at $PARU_CONF. If $PARU_CONF is not
-set, paru attempts to read from $XDG_CONFIG_HOME/paru/paru.conf. If
-$XDG_CONFIG_HOME is not set, or the file doesn't exist, paru attempts to read
-from $HOME/.config/paru/paru.conf. If that file doesn't exist, it will read
-the system config from /etc/paru.conf.
+Paru reads \fI/etc/paru.conf\fR first, then the user configuration, if the
+files exist. The user configuration is \fI$XDG_CONFIG_HOME/paru/paru.conf\fR
+when \fBXDG_CONFIG_HOME\fR is an absolute path, and
+\fI$HOME/.config/paru/paru.conf\fR otherwise.
 
-Additionally, the \fBInclude\fR directive can be used to copy paste files into
-the config. This could be used to extend the system config by including it in
-your user's config and then defining options.
+Later settings override earlier settings for options with a single value.
+Additive options, such as \fBDevelSuffixes\fR, combine values in load order.
+An empty assignment clears earlier values for \fBDevelSuffixes\fR and the
+\fI[bin]\fR flag lists. For example, \fBMFlags =\fR clears the makepkg flags.
+Paru processes command-line options after the configuration files.
+
+Omitting a directive from the user file leaves the system setting in effect.
+For switches that accept \fByes\fR or \fBno\fR, the bare name or \fB= yes\fR
+sets the switch, and \fB= no\fR clears it. For example,
+\fBDevel = no\fR disables development package commit checks during sysupgrade.
+Set \fBPARU_CONF\fR to the path of a standalone configuration file to use
+it in place of the system and user files.
+
+Errors while reading or parsing the system configuration stop paru at startup.
+
+The \fBInclude\fR directive reads another file at that point in the
+configuration. If the user configuration explicitly includes the system file
+that paru already loaded, the system settings are applied once, before the
+user file. If the system file declares a section, its last section applies to
+directives following the include until the next section header.
 
 .SH OPTIONS
 Options belonging to the [options] section.
@@ -74,17 +90,18 @@ long builds.
 
 Optionally args can be passed to choose how to loop the command. This may be
 useful for doas where looping is done differently.
+Use \fBNoSudoLoop\fR to disable the loop.
 
 .TP
-.B NoCheck
+.B NoCheck [= yes|no]
 Don't resolve checkdepends or run the check function.
 
 .TP
-.B InstallDebug
+.B InstallDebug [= yes|no]
 Also install debug packages when a package provides them.
 
 .TP
-.B Devel
+.B Devel [= yes|no]
 During sysupgrade also check AUR development packages for updates. Currently
 only Git packages are supported.
 
@@ -104,7 +121,7 @@ if a package has a properly working main git source but also has an unversioned 
 source that doesn't affect the pkgver.
 
 .TP
-.B CleanAfter
+.B CleanAfter [= yes|no]
 Remove untracked files after installation.
 
 Untracked files are removed with the exception of directories.
@@ -121,12 +138,12 @@ By default only targets and missing packages will be searched for providers.
 Specifying all will enable this for all packages.
 
 .TP
-.B PgpFetch
+.B PgpFetch [= yes|no]
 Prompt to import unknown PGP keys from the \fBvalidpgpkeys\fR field of each
 PKGBUILD.
 
 .TP
-.B CombinedUpgrade
+.B CombinedUpgrade [= yes|no]
 During sysupgrade, paru will first perform a refresh, then show
 its combined menu of repo and AUR packages that will be upgraded. Then after
 reviewing the PKGBUILDs, the repo and AUR upgrade will start with no need
@@ -137,35 +154,35 @@ the user's responsibility to either resolve the reason paru exited or run
 a sysupgrade through pacman directly.
 
 .TP
-.B BatchInstall
+.B BatchInstall [= yes|no]
 When building and installing AUR packages; instead of installing each package
 after building, queue each package for install. Then once either all packages
 are built or a package in the build queue is needed as a dependency to build
 another package, install all the packages in the install queue.
 
 .TP
-.B NewsOnUpgrade
+.B NewsOnUpgrade [= yes|no]
 Print new news during sysupgrade.
 
 .TP
-.B UseAsk
+.B UseAsk [= yes|no]
 Use pacman's --ask flag to automatically confirm package conflicts. Paru lists
 conflicts ahead of time. It is possible that paru does not detect
 a conflict, causing a package to be removed without the user's confirmation.
 However, this is very unlikely.
 
 .TP
-.B SaveChanges
+.B SaveChanges [= yes|no]
 Commit changes to pkgbuilds made during review.
 
 .TP
-.B FailFast
+.B FailFast [= yes|no]
 Exit as soon as any AUR packages fail to build.
 
 By default Paru will continue and try to build other AUR packages.
 
 .TP
-.B KeepSrc
+.B KeepSrc [= yes|no]
 Keep src/ and pkg/ directories after building packages.
 
 .TP
@@ -185,7 +202,7 @@ Remove makedepends after installing packages. If set to ask, a menu will appear
 during builds allowing an option to be chosen then.
 
 .TP
-.B UpgradeMenu
+.B UpgradeMenu [= yes|no]
 Show a detailed list of updates in a similar format to pacman's VerbosePkgLists
 option. (See
 .BR pacman.conf(5)).
@@ -291,6 +308,8 @@ Accepts glob patterns.
 .TP
 .B LocalRepo [= Repos...]
 Use a local repo to build and upgrade AUR packages.
+Use \fBNoLocalRepo\fR to disable this option. If chroot builds are enabled,
+also specify \fBNoChroot\fR.
 
 Paru will act on packages in the enabled repos instead of foreign packages.
 The repo must already be declared in pacman.conf but does not have to already exist on disk.
@@ -314,22 +333,44 @@ pacman -Qmq | paru -Ta - | paru -Sa -
 .B Chroot [= path/to/chroot]
 Build packages in a chroot. This requires the LocalRepo option to be enabled.
 Optionally a directory may be passed to specify where to create the chroot.
+Use \fBNoChroot\fR to disable chroot builds.
+
+With the default makepkg config, the build reads the first readable file from
+\fB$XDG_CONFIG_HOME/pacman/makepkg.conf\fR (defaulting to
+\fB~/.config/pacman/makepkg.conf\fR) or \fB~/.makepkg.conf\fR, in that order.
+The user config extends the system config and its drop-ins.
+Only a regular user config file is forwarded. The build user must be able to
+read it and any files it sources inside the chroot. Tools enabled by the config,
+such as ccache or distcc, must already be installed in the root chroot. Use
+.B RootChrootPkgs
+to include them when creating a new chroot.
+Devtools manages the build and staging directories inside the chroot.
+The forwarded user config does not enable signing inside the chroot by default.
+Use
+.B Sign
+for host-side signing or pass
+.B \-\-sign
+in
+.B MFlags
+to sign inside the chroot.
 
 .TP
 .B Sign [= key]
 Sign packages with gpg. Optionally indicate which key to sign with.
+Use \fBNoSign\fR to disable package signing.
 
 .TP
 .B SignDb [= key]
 Sign databases with gpg. Optionally indicate which key to sign with.
+Use \fBNoSignDb\fR to disable database signing.
 
 .TP
-.B KeepRepoCache
+.B KeepRepoCache [= yes|no]
 Normally upon AUR packages getting updated the old versions will be removed from the local repo.
 This option disables that behavior, keeping the both all versions and only updating the DB.
 
 .TP
-.B SkipReview
+.B SkipReview [= yes|no]
 Skip the review process.
 
 .SH BIN
@@ -491,11 +532,11 @@ and not on \fBparu -Sya\fR. There is also no review step for this kind of reposi
 The search depth for PKGBUILD scanning.
 
 .TP
-.B SkipReview
+.B SkipReview [= yes|no]
 Skip review for this repository.
 
 .TP
-.B GenerateSrcinfo
+.B GenerateSrcinfo [= yes|no]
 Force regeneration of the .SRCINFO file even if it exists on disk. This is useful for
 repositories that forget to update their .SRCINFO files.
 

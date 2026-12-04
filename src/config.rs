@@ -11,7 +11,7 @@ use std::collections::HashMap;
 use std::env::consts::ARCH;
 use std::env::var;
 use std::fmt;
-use std::fs::{OpenOptions, remove_file};
+use std::fs::{OpenOptions, read_to_string, remove_file};
 use std::io::{BufRead, IsTerminal, stderr, stdin, stdout};
 use std::path::{Path, PathBuf};
 use std::process::Command;
@@ -516,7 +516,7 @@ impl PackageOverride {
     }
 }
 
-#[derive(Debug)]
+#[derive(Debug, Clone)]
 enum OverrideParseState {
     Package {
         name: String,
@@ -529,12 +529,12 @@ enum OverrideParseState {
         packages: Vec<String>,
         makepkg_conf: Option<String>,
         env: Vec<(String, String)>,
+        continues_system: bool,
     },
 }
 
 #[derive(SmartDefault, Debug)]
 pub struct Config {
-    section: Option<String>,
     pub args: Args<String>,
     pub globals: Args<String>,
 
@@ -562,7 +562,6 @@ pub struct Config {
     pub cache_dir: PathBuf,
     pub state_dir: PathBuf,
     pub devel_path: PathBuf,
-    pub config_path: Option<PathBuf>,
 
     pub news: u32,
     pub stats: bool,
@@ -689,7 +688,6 @@ pub struct Config {
 
     package_overrides: HashMap<String, PackageOverride>,
     group_overrides: HashMap<String, PackageOverride>,
-    override_parse_state: Option<OverrideParseState>,
 
     //pacman
     pub db_path: Option<String>,
@@ -711,7 +709,20 @@ pub struct Config {
     pub pkgbuild_repos: PkgbuildRepos,
 }
 
-impl Ini for Config {
+struct ConfigParser<'a> {
+    config: &'a mut Config,
+    section: Option<String>,
+    system_config: Option<SystemConfig>,
+    override_parse_state: Option<OverrideParseState>,
+}
+
+struct SystemConfig {
+    path: PathBuf,
+    last_section: Option<String>,
+    last_override: Option<OverrideParseState>,
+}
+
+impl Ini for ConfigParser<'_> {
     type Err = Error;
 
     fn callback(&mut self, cb: Callback) -> Result<(), Self::Err> {
@@ -720,7 +731,7 @@ impl Ini for Config {
                 self.finalize_override()?;
                 self.section = Some(section.to_string());
                 if !matches!(section, "options" | "bin" | "env")
-                    && self.pkgbuild_repos.repo(section).is_none()
+                    && self.config.pkgbuild_repos.repo(section).is_none()
                 {
                     if matches!(section, "local" | "aur" | "pkg" | "base") {
                         bail!(tr!("section can not be called {}", section));
@@ -746,11 +757,12 @@ impl Ini for Config {
                             packages: Vec::new(),
                             makepkg_conf: None,
                             env: Vec::new(),
+                            continues_system: false,
                         });
                     } else if section.contains('.') {
                         bail!(tr!("section can not be called {}", section));
                     } else {
-                        self.pkgbuild_repos.add_repo(section.to_string());
+                        self.config.pkgbuild_repos.add_repo(section.to_string());
                     }
                 }
                 Ok(())
@@ -760,6 +772,107 @@ impl Ini for Config {
 
         let filename = cb.filename.unwrap_or("paru.conf");
         err.map_err(|e| anyhow!("{}:{}: {}", filename, cb.line_number, e))
+    }
+}
+
+impl<'a> ConfigParser<'a> {
+    fn load(
+        config: &'a mut Config,
+        system_path: &Path,
+        user_path: &Path,
+        override_path: Option<&Path>,
+    ) -> Result<()> {
+        let mut parser = Self {
+            config,
+            section: None,
+            system_config: None,
+            override_parse_state: None,
+        };
+        let exists = |path: &Path| {
+            path.try_exists()
+                .with_context(|| path.display().to_string())
+        };
+
+        if let Some(path) = override_path {
+            ensure!(
+                exists(path)?,
+                tr!("config file '{}' does not exist", path.display())
+            );
+            parser.parse_file(path)?;
+            return Ok(());
+        }
+
+        if exists(system_path)? {
+            let canonical_path = system_path
+                .canonicalize()
+                .with_context(|| system_path.display().to_string())?;
+            let last_override = parser.parse_file(system_path)?;
+            parser.system_config = Some(SystemConfig {
+                path: canonical_path,
+                last_section: parser.section.clone(),
+                last_override,
+            });
+        }
+        if user_path.exists() && !parser.is_system_config(user_path) {
+            parser.parse_file(user_path)?;
+        }
+        Ok(())
+    }
+
+    fn parse_file(&mut self, path: &Path) -> Result<Option<OverrideParseState>> {
+        self.section = None;
+        log::debug!("loading config from {}", path.display());
+        let ini = read_to_string(path).with_context(|| path.display().to_string())?;
+        self.parse(Some(&path.to_string_lossy()), &ini)?;
+        let last_override = self.override_parse_state.clone();
+        self.finalize_override()
+            .with_context(|| path.display().to_string())?;
+        Ok(last_override)
+    }
+
+    fn is_system_config(&self, path: &Path) -> bool {
+        self.system_config
+            .as_ref()
+            .is_some_and(|system| path.canonicalize().is_ok_and(|path| path == system.path))
+    }
+
+    fn parse_directive(&mut self, key: &str, value: Option<&str>) -> Result<()> {
+        if key == "Include" {
+            let value = match value {
+                Some(value) => value,
+                None => bail!(tr!("value can not be empty for key '{}'", key)),
+            };
+
+            if self.is_system_config(Path::new(value)) {
+                if let Some(section) = self
+                    .system_config
+                    .as_ref()
+                    .and_then(|system| system.last_section.clone())
+                {
+                    self.finalize_override()?;
+                    self.section = Some(section);
+                }
+                return Ok(());
+            }
+
+            let ini = read_to_string(value)?;
+            return self.parse(Some(value), &ini);
+        }
+
+        let section = match &self.section {
+            Some(section) => section.as_str(),
+            None => bail!(tr!("key '{}' does not belong to a section", key)),
+        };
+
+        match section {
+            "options" => self.config.parse_option(key, value),
+            "bin" => self.config.parse_bin(key, value),
+            "env" => self.config.parse_env(key, value),
+            section if section.starts_with("override.") => {
+                self.parse_override_directive(key, value)
+            }
+            repo => self.config.parse_repo(repo, key, value),
+        }
     }
 }
 
@@ -832,22 +945,13 @@ impl Config {
             let _ = remove_file(&old_old_devel_path);
         }
 
-        if let Ok(conf) = var("PARU_CONF") {
-            let path = PathBuf::from(conf);
-            ensure!(
-                path.exists(),
-                tr!("config file '{}' does not exist", path.display())
-            );
-            config.config_path = Some(path);
-        } else if config_path.exists() {
-            config.config_path = Some(config_path);
-        } else {
-            let config_path = PathBuf::from("/etc/paru.conf");
-
-            if config_path.exists() {
-                config.config_path = Some(config_path);
-            }
-        }
+        let override_path = var("PARU_CONF").ok().map(PathBuf::from);
+        ConfigParser::load(
+            &mut config,
+            Path::new("/etc/paru.conf"),
+            &config_path,
+            override_path.as_deref(),
+        )?;
 
         Ok(config)
     }
@@ -867,8 +971,6 @@ impl Config {
     }
 
     pub fn parse_args<S: AsRef<str>, I: IntoIterator<Item = S>>(&mut self, iter: I) -> Result<()> {
-        self.finalize_override()?;
-
         let iter = iter.into_iter();
         let mut iter = iter.peekable();
         let mut op_count = 0;
@@ -1141,44 +1243,8 @@ then initialise it with:
         false
     }
 
-    fn parse_directive(&mut self, key: &str, value: Option<&str>) -> Result<()> {
-        if key == "Include" {
-            let value = match value {
-                Some(value) => value,
-                None => bail!(tr!("value can not be empty for key '{}'", key)),
-            };
-
-            let ini = std::fs::read_to_string(value)?;
-
-            let section = self.section.clone();
-            let section = section.as_deref();
-            let section = self
-                .parse_with_section(section, Some(value), &ini)?
-                .map(|s| s.to_string());
-            self.section = section;
-            return Ok(());
-        }
-
-        let section = match &self.section {
-            Some(section) => section.as_str(),
-            None => bail!(tr!("key '{}' does not belong to a section", key)),
-        };
-
-        let section = section.to_string();
-
-        if section.starts_with("override.") {
-            return self.parse_override_directive(key, value);
-        }
-
-        match section.as_str() {
-            "options" => self.parse_option(key, value),
-            "bin" => self.parse_bin(key, value),
-            "env" => self.parse_env(key, value),
-            repo => self.parse_repo(repo, key, value),
-        }
-    }
-
     fn parse_repo(&mut self, repo: &str, key: &str, value: Option<&str>) -> Result<()> {
+        let enabled = value != Some("no");
         let value = value.context(tr!("key can not be empty"));
 
         let repo = self.pkgbuild_repos.repo_mut(repo).unwrap();
@@ -1187,8 +1253,8 @@ then initialise it with:
             "Url" => repo.source.set_url(Url::parse(value?)?),
             "Path" => repo.source.set_path(value?.to_string()),
             "Depth" => repo.depth = value?.parse()?,
-            "SkipReview" => repo.skip_review = true,
-            "GenerateSrcinfo" => repo.force_srcinfo = true,
+            "SkipReview" => repo.skip_review = enabled,
+            "GenerateSrcinfo" => repo.force_srcinfo = enabled,
             _ => eprintln!("{}", tr!("error: unknown option '{}' in repo", key)),
         }
 
@@ -1214,8 +1280,6 @@ then initialise it with:
             .map(|s| s.to_string())
             .ok_or_else(|| anyhow!(tr!("key can not be empty")))?;
 
-        let split = value.split_whitespace().map(|s| s.to_string());
-
         match key {
             "Makepkg" => self.makepkg_bin = value,
             "Pacman" => self.pacman_bin = value,
@@ -1227,13 +1291,13 @@ then initialise it with:
             "Pager" => self.pager_cmd = Some(value),
             "Bat" => self.bat_bin = value,
             "FileManager" => self.fm = Some(value),
-            "MFlags" => self.mflags.extend(split),
-            "GitFlags" => self.git_flags.extend(split),
-            "GpgFlags" => self.gpg_flags.extend(split),
-            "SudoFlags" => self.sudo_flags.extend(split),
-            "BatFlags" => self.bat_flags.extend(split),
-            "FileManagerFlags" => self.fm_flags.extend(split),
-            "ChrootFlags" => self.chroot_flags.extend(split),
+            "MFlags" => update_config_list(&mut self.mflags, &value),
+            "GitFlags" => update_config_list(&mut self.git_flags, &value),
+            "GpgFlags" => update_config_list(&mut self.gpg_flags, &value),
+            "SudoFlags" => update_config_list(&mut self.sudo_flags, &value),
+            "BatFlags" => update_config_list(&mut self.bat_flags, &value),
+            "FileManagerFlags" => update_config_list(&mut self.fm_flags, &value),
+            "ChrootFlags" => update_config_list(&mut self.chroot_flags, &value),
             "PreBuildCommand" => self.pre_build_command = Some(value),
             _ => eprintln!(
                 "{}",
@@ -1245,11 +1309,12 @@ then initialise it with:
     }
 
     fn parse_option(&mut self, key: &str, value: Option<&str>) -> Result<()> {
+        let enabled = value != Some("no");
         let mut ok1 = true;
         let mut ok2 = true;
 
         match key {
-            "SkipReview" => self.skip_review = true,
+            "SkipReview" => self.skip_review = enabled,
             "BottomUp" => self.sort_mode = SortMode::BottomUp,
             "TopDown" => self.sort_mode = SortMode::TopDown,
             "Auto" => self.sort_mode = SortMode::Auto,
@@ -1263,43 +1328,48 @@ then initialise it with:
                     .map(|s| s.to_string())
                     .collect()
             }
-            "Devel" => self.devel = true,
-            "NoCheck" => self.no_check = true,
-            "CleanAfter" => self.clean_after = true,
+            "NoSudoLoop" => self.sudo_loop.clear(),
+            "Devel" => self.devel = enabled,
+            "NoCheck" => self.no_check = enabled,
+            "CleanAfter" => self.clean_after = enabled,
             "Provides" => self.provides = YesNoAll::Yes.default_or(key, value)?,
-            "PgpFetch" => self.pgp_fetch = true,
-            "CombinedUpgrade" => self.combined_upgrade = true,
-            "BatchInstall" => self.batch_install = true,
-            "UseAsk" => self.use_ask = true,
-            "SaveChanges" => self.save_changes = true,
-            "NewsOnUpgrade" => self.news_on_upgrade = true,
-            "InstallDebug" => self.install_debug = true,
+            "PgpFetch" => self.pgp_fetch = enabled,
+            "CombinedUpgrade" => self.combined_upgrade = enabled,
+            "BatchInstall" => self.batch_install = enabled,
+            "UseAsk" => self.use_ask = enabled,
+            "SaveChanges" => self.save_changes = enabled,
+            "NewsOnUpgrade" => self.news_on_upgrade = enabled,
+            "InstallDebug" => self.install_debug = enabled,
             "Redownload" => self.redownload = YesNoAll::Yes.default_or(key, value)?,
             "Rebuild" => self.rebuild = YesNoAllTree::Yes.default_or(key, value)?,
             "RemoveMake" => self.remove_make = YesNoAsk::Yes.default_or(key, value)?,
-            "UpgradeMenu" => self.upgrade_menu = true,
+            "UpgradeMenu" => self.upgrade_menu = enabled,
             "LocalRepo" => self.repos = LocalRepos::new(value),
+            "NoLocalRepo" => self.repos = LocalRepos::None,
             "Chroot" => {
                 self.chroot = true;
                 if let Some(p) = value {
                     self.chroot_dir = p.into();
                 }
             }
+            "NoChroot" => self.chroot = false,
             "Sign" => {
                 self.sign = match value {
                     Some(v) => Sign::Key(v.to_string()),
                     None => Sign::Yes,
                 }
             }
-            "KeepRepoCache" => self.keep_repo_cache = true,
-            "FailFast" => self.fail_fast = true,
-            "KeepSrc" => self.keep_src = true,
+            "NoSign" => self.sign = Sign::No,
+            "KeepRepoCache" => self.keep_repo_cache = enabled,
+            "FailFast" => self.fail_fast = enabled,
+            "KeepSrc" => self.keep_src = enabled,
             "SignDb" => {
                 self.sign_db = match value {
                     Some(v) => Sign::Key(v.to_string()),
                     None => Sign::Yes,
                 }
             }
+            "NoSignDb" => self.sign_db = Sign::No,
 
             _ => ok1 = false,
         }
@@ -1330,10 +1400,7 @@ then initialise it with:
             "CompletionInterval" => self.completion_interval = value?.parse()?,
             "PacmanConf" => self.pacman_conf = Some(value?),
             "MakepkgConf" => self.makepkg_conf = Some(value?),
-            "DevelSuffixes" => {
-                self.devel_suffixes
-                    .extend(value?.split_whitespace().map(|s| s.to_string()));
-            }
+            "DevelSuffixes" => update_config_list(&mut self.devel_suffixes, &value?),
             "IgnoreDevelSource" => {
                 self.ignore_devel_source
                     .extend(value?.split_whitespace().map(|s| s.to_string()));
@@ -1376,7 +1443,58 @@ then initialise it with:
         Ok(())
     }
 
+    /// CONTRACT: Merge group matches before name-specific matches, in package order within each.
+    pub fn override_for(&self, pkgs: &[&str]) -> Option<PackageOverride> {
+        let mut matches = [&self.group_overrides, &self.package_overrides]
+            .into_iter()
+            .flat_map(|overrides| pkgs.iter().filter_map(|name| overrides.get(*name)));
+        let mut result = PackageOverride::default();
+        result.merge_from(matches.next()?);
+        for next in matches {
+            result.merge_from(next);
+        }
+        Some(result)
+    }
+
+    pub fn aur_namespace(&self) -> &'static str {
+        if self.pacman.repos.iter().any(|r| r.name == "aur") {
+            // hack for search install
+            "__aur__"
+        } else {
+            "aur"
+        }
+    }
+}
+
+impl ConfigParser<'_> {
     fn parse_override_directive(&mut self, key: &str, value: Option<&str>) -> Result<()> {
+        if self.override_parse_state.is_none() {
+            // A skipped system Include restored the section without replaying its settings.
+            self.override_parse_state = Some(match self.system_override() {
+                Some(OverrideParseState::Package { name, .. }) => {
+                    let existing = self
+                        .config
+                        .package_overrides
+                        .get(name)
+                        .cloned()
+                        .unwrap_or_default();
+                    OverrideParseState::Package {
+                        name: name.clone(),
+                        makepkg_conf: existing.makepkg_conf,
+                        env: existing.env,
+                        pkgbuild_patches: existing.pkgbuild_patches,
+                    }
+                }
+                Some(OverrideParseState::Group { name, .. }) => OverrideParseState::Group {
+                    name: name.clone(),
+                    packages: Vec::new(),
+                    makepkg_conf: None,
+                    env: Vec::new(),
+                    continues_system: true,
+                },
+                None => bail!("override directive outside of override section"),
+            });
+        }
         let state = self
             .override_parse_state
             .as_mut()
@@ -1442,6 +1560,10 @@ then initialise it with:
         Ok(())
     }
 
+    fn system_override(&self) -> Option<&OverrideParseState> {
+        self.system_config.as_ref()?.last_override.as_ref()
+    }
+
     fn finalize_override(&mut self) -> Result<()> {
         let state = match self.override_parse_state.take() {
             Some(s) => s,
@@ -1462,7 +1584,7 @@ then initialise it with:
                         name
                     )
                 );
-                self.package_overrides.insert(
+                self.config.package_overrides.insert(
                     name,
                     PackageOverride {
                         makepkg_conf,
@@ -1476,22 +1598,56 @@ then initialise it with:
                 packages,
                 makepkg_conf,
                 env,
+                continues_system,
             } => {
-                ensure!(
-                    !packages.is_empty(),
-                    tr!("override.group.{} must have a Packages directive", name)
-                );
-                ensure!(
-                    makepkg_conf.is_some() || !env.is_empty(),
-                    tr!("override.group.{} must have MakepkgConf or Overrides", name)
-                );
                 let group = PackageOverride {
                     makepkg_conf,
                     env,
                     pkgbuild_patches: Vec::new(),
                 };
+                if continues_system
+                    && let Some(OverrideParseState::Group {
+                        packages: inherited,
+                        makepkg_conf,
+                        env,
+                        ..
+                    }) = self.system_override()
+                {
+                    let mut new_member = PackageOverride {
+                        makepkg_conf: makepkg_conf.clone(),
+                        env: env.clone(),
+                        pkgbuild_patches: Vec::new(),
+                    };
+                    new_member.merge_from(&group);
+                    let inherited = inherited.clone();
+                    // Existing members only get the new directives, preserving later settings.
+                    for pkg in &inherited {
+                        self.config
+                            .group_overrides
+                            .entry(pkg.clone())
+                            .or_default()
+                            .merge_from(&group);
+                    }
+                    for pkg in packages.into_iter().filter(|pkg| !inherited.contains(pkg)) {
+                        self.config
+                            .group_overrides
+                            .entry(pkg)
+                            .or_default()
+                            .merge_from(&new_member);
+                    }
+                    return Ok(());
+                }
+                ensure!(
+                    !packages.is_empty(),
+                    tr!("override.group.{} must have a Packages directive", name)
+                );
+                ensure!(
+                    group.makepkg_conf.is_some() || !group.env.is_empty(),
+                    tr!("override.group.{} must have MakepkgConf or Overrides", name)
+                );
                 for pkg in packages {
-                    self.group_overrides
+                    self.config
+                        .group_overrides
                         .entry(pkg)
                         .or_default()
                         .merge_from(&group);
@@ -1500,28 +1656,6 @@ then initialise it with:
         }
 
         Ok(())
-    }
-
-    /// CONTRACT: Merge group matches before name-specific matches, in package order within each.
-    pub fn override_for(&self, pkgs: &[&str]) -> Option<PackageOverride> {
-        let mut matches = [&self.group_overrides, &self.package_overrides]
-            .into_iter()
-            .flat_map(|overrides| pkgs.iter().filter_map(|name| overrides.get(*name)));
-        let mut result = PackageOverride::default();
-        result.merge_from(matches.next()?);
-        for next in matches {
-            result.merge_from(next);
-        }
-        Some(result)
-    }
-
-    pub fn aur_namespace(&self) -> &'static str {
-        if self.pacman.repos.iter().any(|r| r.name == "aur") {
-            // hack for search install
-            "__aur__"
-        } else {
-            "aur"
-        }
     }
 }
 
@@ -1602,6 +1736,13 @@ fn parse_patches_list(input: &str) -> Result<Vec<PatchSource>> {
     }
 
     Ok(result)
+}
+
+fn update_config_list(words: &mut Vec<String>, value: &str) {
+    if value.is_empty() {
+        words.clear();
+    }
+    words.extend(value.split_whitespace().map(str::to_owned));
 }
 
 pub fn version() {
@@ -1753,9 +1894,217 @@ mod sort_tests {
 
 #[cfg(test)]
 mod tests {
-    use super::{Config, PatchSource, parse_overrides_map, parse_release_age};
+    use super::{
+        Config, ConfigParser, LocalRepos, PatchSource, Sign, parse_overrides_map, parse_release_age,
+    };
     use cini::Ini;
     use globset::{Glob, GlobSetBuilder};
+    use std::fs;
+    use std::path::Path;
+
+    #[test]
+    fn user_config_layers_over_system_config() -> anyhow::Result<()> {
+        let dir = tempfile::tempdir()?;
+        let system = dir.path().join("system.conf");
+        let user = dir.path().join("user.conf");
+        fs::write(
+            &system,
+            "[options]\nLocalRepo = aur\nChroot\n[bin]\nSudo = system-sudo\nGitFlags = --quiet\n",
+        )?;
+        fs::write(&user, "[bin]\nSudo = user-sudo\nGitFlags = --no-pager\n")?;
+
+        let mut config = Config::default();
+        ConfigParser::load(&mut config, &system, &user, None)?;
+        assert_eq!(config.repos, LocalRepos::Repo(vec!["aur".into()]));
+        assert!(config.chroot);
+        assert_eq!(config.sudo_bin, "user-sudo");
+        assert_eq!(config.git_flags, ["--quiet", "--no-pager"]);
+
+        config.parse_args(["--nolocalrepo", "--nochroot", "--sudo", "cli-sudo"])?;
+        assert_eq!(config.repos, LocalRepos::None);
+        assert!(!config.chroot);
+        assert_eq!(config.sudo_bin, "cli-sudo");
+        Ok(())
+    }
+
+    #[test]
+    fn user_config_disables_inherited_options() -> anyhow::Result<()> {
+        let dir = tempfile::tempdir()?;
+        let system = dir.path().join("system.conf");
+        let user = dir.path().join("user.conf");
+        fs::write(
+            &system,
+            "[options]\nDevel\nPgpFetch = yes\nNoCheck\nLocalRepo = no\nChroot = no\n\
+             SudoLoop\nSign = no\nSignDb = no\n[fixture]\nSkipReview\nGenerateSrcinfo\n",
+        )?;
+        fs::write(
+            &user,
+            "[options]\nDevel = no\nPgpFetch = no\nNoCheck = no\nNoLocalRepo\nNoChroot\n\
+             NoSudoLoop\nNoSign\nNoSignDb\n[fixture]\nSkipReview = no\nGenerateSrcinfo = no\n",
+        )?;
+
+        let mut config = Config::default();
+        ConfigParser::load(&mut config, &system, &user, Some(&system))?;
+        assert!(config.devel && config.pgp_fetch && config.no_check && config.chroot);
+        assert_eq!(config.repos, LocalRepos::Repo(vec!["no".into()]));
+        assert_eq!(config.chroot_dir, Path::new("no"));
+        assert_eq!(config.sudo_loop, ["-v"]);
+        assert_eq!(config.sign, Sign::Key("no".into()));
+        assert_eq!(config.sign_db, Sign::Key("no".into()));
+        let repo = config.pkgbuild_repos.repo("fixture").unwrap();
+        assert!(repo.skip_review && repo.force_srcinfo);
+
+        let mut config = Config::default();
+        ConfigParser::load(&mut config, &system, &user, None)?;
+        assert!(!config.devel && !config.pgp_fetch && !config.no_check && !config.chroot);
+        assert_eq!(config.repos, LocalRepos::None);
+        assert!(config.sudo_loop.is_empty());
+        assert_eq!(config.sign, Sign::No);
+        assert_eq!(config.sign_db, Sign::No);
+        let repo = config.pkgbuild_repos.repo("fixture").unwrap();
+        assert!(!repo.skip_review && !repo.force_srcinfo);
+
+        config.parse_args(["--devel", "--pgpfetch", "--chroot", "--localrepo=no"])?;
+        assert!(config.devel && config.pgp_fetch && config.chroot);
+        assert_eq!(config.repos, LocalRepos::Repo(vec!["no".into()]));
+        assert_eq!(config.chroot_dir, Path::new("no"));
+        Ok(())
+    }
+
+    #[test]
+    fn empty_assignments_clear_inherited_flags_and_suffixes() -> anyhow::Result<()> {
+        let dir = tempfile::tempdir()?;
+        let system = dir.path().join("system.conf");
+        let user = dir.path().join("user.conf");
+        fs::write(
+            &system,
+            "[options]\nDevelSuffixes = -git -svn\n[bin]\nMFlags = --skippgpcheck\nSudoFlags = -n\n",
+        )?;
+        fs::write(
+            &user,
+            "[options]\nDevelSuffixes =\nDevelSuffixes = -git\n\
+             [bin]\nMFlags =\nMFlags = --check\nSudoFlags =\n",
+        )?;
+
+        let mut config = Config::default();
+        ConfigParser::load(&mut config, &system, &user, None)?;
+        assert_eq!(config.devel_suffixes, ["-git"]);
+        assert_eq!(config.mflags, ["--check"]);
+        assert!(config.sudo_flags.is_empty());
+        Ok(())
+    }
+
+    #[test]
+    fn explicit_config_replaces_system_and_user_files() -> anyhow::Result<()> {
+        let dir = tempfile::tempdir()?;
+        let system = dir.path().join("system.conf");
+        let user = dir.path().join("user.conf");
+        let explicit = dir.path().join("explicit.conf");
+        fs::write(&system, "[options]\nChroot\n")?;
+        fs::write(&user, "[options]\nLocalRepo\n")?;
+        fs::write(&explicit, "[bin]\nSudo = explicit-sudo\n")?;
+
+        let mut config = Config::default();
+        ConfigParser::load(&mut config, &system, &user, Some(&explicit))?;
+        assert!(!config.chroot);
+        assert_eq!(config.repos, LocalRepos::None);
+        assert_eq!(config.sudo_bin, "explicit-sudo");
+        Ok(())
+    }
+
+    #[test]
+    fn include_of_system_config_reuses_its_section() -> anyhow::Result<()> {
+        let dir = tempfile::tempdir()?;
+        let system = dir.path().join("system.conf");
+        let alias = dir.path().join("alias.conf");
+        let user = dir.path().join("user.conf");
+        fs::write(&system, "[bin]\nGitFlags = --quiet\n")?;
+        std::os::unix::fs::symlink(&system, &alias)?;
+        fs::write(
+            &user,
+            format!("Include = {}\nGitFlags = --no-pager\n", alias.display()),
+        )?;
+
+        let mut config = Config::default();
+        ConfigParser::load(&mut config, &system, &user, None)?;
+        assert_eq!(config.git_flags, ["--quiet", "--no-pager"]);
+        Ok(())
+    }
+
+    #[test]
+    fn include_of_system_config_extends_its_last_override_group() -> anyhow::Result<()> {
+        let dir = tempfile::tempdir()?;
+        let system = dir.path().join("system.conf");
+        let user = dir.path().join("user.conf");
+        fs::write(
+            &system,
+            "[override.group.system]\nPackages = foo\nOverrides = { A = system }\n",
+        )?;
+        fs::write(
+            &user,
+            format!(
+                "[override.group.user]\nPackages = foo\nOverrides = {{ A = user }}\n\
+                 Include = {}\nPackages = bar\nOverrides = {{ B = user }}\n",
+                system.display()
+            ),
+        )?;
+
+        let mut config = Config::default();
+        ConfigParser::load(&mut config, &system, &user, None)?;
+        assert_eq!(
+            config.override_for(&["foo"]).unwrap().env,
+            [("A".into(), "user".into()), ("B".into(), "user".into())]
+        );
+        assert_eq!(
+            config.override_for(&["bar"]).unwrap().env,
+            [("A".into(), "system".into()), ("B".into(), "user".into())]
+        );
+        Ok(())
+    }
+
+    #[test]
+    fn user_config_link_to_system_config_is_applied_once() -> anyhow::Result<()> {
+        let dir = tempfile::tempdir()?;
+        let system = dir.path().join("system.conf");
+        let user = dir.path().join("user.conf");
+        fs::write(&system, "[bin]\nGitFlags = --quiet\n")?;
+        std::os::unix::fs::symlink(&system, &user)?;
+
+        let mut config = Config::default();
+        ConfigParser::load(&mut config, &system, &user, None)?;
+        assert_eq!(config.git_flags, ["--quiet"]);
+        Ok(())
+    }
+
+    #[test]
+    fn user_config_path_with_nondirectory_parent_falls_back_to_system() -> anyhow::Result<()> {
+        let dir = tempfile::tempdir()?;
+        let system = dir.path().join("system.conf");
+        let user_dir = dir.path().join("user");
+        let user = user_dir.join("paru.conf");
+        fs::write(&system, "[options]\nChroot\n")?;
+        fs::write(&user_dir, "")?;
+
+        let mut config = Config::default();
+        ConfigParser::load(&mut config, &system, &user, None)?;
+        assert!(config.chroot);
+        Ok(())
+    }
+
+    #[test]
+    fn user_config_starts_without_a_section() -> anyhow::Result<()> {
+        let dir = tempfile::tempdir()?;
+        let system = dir.path().join("system.conf");
+        let user = dir.path().join("user.conf");
+        fs::write(&system, "[options]\nChroot\n")?;
+        fs::write(&user, "LocalRepo\n")?;
+
+        let mut config = Config::default();
+        let error = ConfigParser::load(&mut config, &system, &user, None).unwrap_err();
+        let location = format!("{}:1:", user.display());
+        assert!(error.to_string().starts_with(&location), "{error}");
+        Ok(())
+    }
 
     #[tokio::test]
     async fn repeated_hunk_context_does_not_make_a_fresh_patch_look_applied() {
@@ -1833,8 +2182,14 @@ mod tests {
 
     fn parse_overrides(input: &str) -> Config {
         let mut config = Config::default();
-        config.parse(None, input).unwrap();
-        config.finalize_override().unwrap();
+        let mut parser = ConfigParser {
+            config: &mut config,
+            section: None,
+            system_config: None,
+            override_parse_state: None,
+        };
+        parser.parse_str(input).unwrap();
+        parser.finalize_override().unwrap();
         config
     }
 
