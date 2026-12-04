@@ -1772,6 +1772,33 @@ fn pgp_keys_are_passed_as_operands() {
 }
 
 #[test]
+fn config_debug_log_prints_operation_and_targets() {
+    let tmp = tempfile::tempdir().unwrap();
+    let dir = tmp.path();
+    let pacman_conf = pacman_conf(dir);
+    fs::write(
+        dir.join("paru.conf"),
+        format!(
+            "[bin]\n\
+             Pacman = /usr/bin/true\n\
+             PacmanConf = {}\n\
+             [env]\n\
+             SECRET = credential\n",
+            pacman_conf.display(),
+        ),
+    )
+    .unwrap();
+    let output = output(command(dir).env("PARU_DEBUG", "1").args(["--query"]));
+    let stderr = String::from_utf8_lossy(&output.stderr);
+    assert!(!stderr.contains("credential"), "{stderr}");
+    assert!(output.status.success(), "{output:?}");
+    assert!(
+        stderr.contains("operation: Query, targets: []\n"),
+        "{stderr}"
+    );
+}
+
+#[test]
 fn config_environment_reaches_help_before_threads_start() {
     let tmp = tempfile::tempdir().unwrap();
     let dir = tmp.path();
