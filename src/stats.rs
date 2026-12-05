@@ -83,7 +83,7 @@ pub async fn stats(config: &Config) -> Result<i32> {
     )
     .await?;
 
-    version();
+    version()?;
     print_line_separator(config);
 
     printtr!(

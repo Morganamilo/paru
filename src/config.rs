@@ -11,7 +11,7 @@ use std::env::consts::ARCH;
 use std::env::var;
 use std::fmt;
 use std::fs::{OpenOptions, read_to_string, remove_file};
-use std::io::{BufRead, IsTerminal, stderr, stdin, stdout};
+use std::io::{BufRead, IsTerminal, Write, stderr, stdin, stdout};
 use std::path::{Path, PathBuf};
 use std::str::FromStr;
 
@@ -833,7 +833,7 @@ impl Config {
         }
 
         if self.version {
-            version();
+            version()?;
             std::process::exit(0);
         }
 
@@ -1273,12 +1273,13 @@ fn update_config_list(words: &mut Vec<String>, value: &str) {
     words.extend(value.split_whitespace().map(str::to_owned));
 }
 
-pub fn version() {
+pub fn version() -> std::io::Result<()> {
     let ver = option_env!("PARU_VERSION").unwrap_or(env!("CARGO_PKG_VERSION"));
-    print!("paru v{}", ver);
+    let mut out = stdout();
+    write!(out, "paru v{}", ver)?;
     #[cfg(feature = "git")]
-    print!(" +git");
-    println!(" - libalpm v{}", alpm::version());
+    write!(out, " +git")?;
+    writeln!(out, " - libalpm v{}", alpm::version())
 }
 
 fn question(question: AnyQuestion, (no_confirm, c): &mut (bool, Colors)) {
