@@ -11,7 +11,7 @@ use std::env::consts::ARCH;
 use std::env::var;
 use std::fmt;
 use std::fs::{OpenOptions, read_to_string, remove_file};
-use std::io::{BufRead, IsTerminal, stderr, stdin, stdout};
+use std::io::{BufRead, IsTerminal, stdin, stdout};
 use std::path::{Path, PathBuf};
 use std::str::FromStr;
 
@@ -104,7 +104,7 @@ pub struct Colors {
 impl From<&str> for Colors {
     fn from(s: &str) -> Self {
         match s {
-            "auto" if stdout().is_terminal() && stderr().is_terminal() => Colors::new(),
+            "auto" if stdout().is_terminal() => Colors::new(),
             "always" => Colors::new(),
             _ => Colors::default(),
         }
