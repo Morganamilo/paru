@@ -206,7 +206,7 @@ async fn run2(config: &mut Config) -> Result<i32> {
     fetch.diff_dir = config.cache_dir.join("diff/repo");
     config.pkgbuild_repos.fetch = fetch;
 
-    log::debug!("{:#?}", config);
+    log::debug!("operation: {:?}, targets: {:?}", config.op, config.targets);
 
     handle_cmd(config).await
 }

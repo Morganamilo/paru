@@ -8,10 +8,11 @@ use crate::util::{get_provider, reopen_stdin};
 use crate::{alpm_debug_enabled, help, printtr, repo};
 
 use std::env::consts::ARCH;
-use std::env::var;
+use std::env::{VarError, var};
 use std::fmt;
 use std::fs::{OpenOptions, read_to_string, remove_file};
 use std::io::{BufRead, IsTerminal, stderr, stdin, stdout};
+use std::iter;
 use std::path::{Path, PathBuf};
 use std::str::FromStr;
 
@@ -27,6 +28,9 @@ use cini::{Callback, CallbackKind, Ini};
 use globset::{Glob, GlobSet, GlobSetBuilder};
 use tr::tr;
 use url::Url;
+
+const NON_EXPANDABLE_DIRECTIVES: [&str; 2] = ["Pager", "PreBuildCommand"];
+const NON_EXPANDABLE_DIRECTIVE_SECTIONS: [&str; 1] = ["env"];
 
 #[derive(Debug, Default)]
 pub struct Alpm {
@@ -571,11 +575,40 @@ struct ConfigParser<'a> {
     system_config: Option<(PathBuf, Option<String>)>,
 }
 
+struct DirectiveStatus {
+    recognized: bool,
+}
+
 impl Ini for ConfigParser<'_> {
     type Err = Error;
 
     fn callback(&mut self, cb: Callback) -> Result<(), Self::Err> {
         let err = match cb.kind {
+            CallbackKind::Directive(_, key, value) => {
+                let expanded = if NON_EXPANDABLE_DIRECTIVES.contains(&key)
+                    || self
+                        .section
+                        .as_deref()
+                        .is_some_and(|section| NON_EXPANDABLE_DIRECTIVE_SECTIONS.contains(&section))
+                {
+                    Ok(value.map(str::to_string))
+                } else {
+                    value
+                        .map(|value| expand_env_with(value, |name| var(name)))
+                        .transpose()
+                };
+
+                match expanded {
+                    Err(error) => match key {
+                        "Include" => Err(error),
+                        _ => match self.parse_directive(key, value) {
+                            Ok(DirectiveStatus { recognized: false }) => Ok(()),
+                            _ => Err(error),
+                        },
+                    },
+                    Ok(value) => self.parse_directive(key, value.as_deref()).map(|_| ()),
+                }
+            }
             CallbackKind::Section(section) => {
                 self.section = Some(section.to_string());
                 if !matches!(section, "options" | "bin" | "env")
@@ -589,7 +622,6 @@ impl Ini for ConfigParser<'_> {
                 }
                 Ok(())
             }
-            CallbackKind::Directive(_, key, value) => self.parse_directive(key, value),
         };
 
         let filename = cb.filename.unwrap_or("paru.conf");
@@ -650,7 +682,7 @@ impl<'a> ConfigParser<'a> {
         })
     }
 
-    fn parse_directive(&mut self, key: &str, value: Option<&str>) -> Result<()> {
+    fn parse_directive(&mut self, key: &str, value: Option<&str>) -> Result<DirectiveStatus> {
         if key == "Include" {
             let value = match value {
                 Some(value) => value,
@@ -661,7 +693,7 @@ impl<'a> ConfigParser<'a> {
                 if let Some((_, Some(section))) = &self.system_config {
                     self.section = Some(section.clone());
                 }
-                return Ok(());
+                return Ok(DirectiveStatus { recognized: true });
             }
 
             let ini = read_to_string(value)?;
@@ -672,7 +704,7 @@ impl<'a> ConfigParser<'a> {
                 .parse_with_section(section, Some(value), &ini)?
                 .map(|s| s.to_string());
             self.section = section;
-            return Ok(());
+            return Ok(DirectiveStatus { recognized: true });
         }
 
         let section = match &self.section {
@@ -692,6 +724,133 @@ impl<'a> ConfigParser<'a> {
 /// Whether `pkg` ends with any of the configured devel suffixes.
 pub fn matches_devel(suffixes: &[String], pkg: &str) -> bool {
     suffixes.iter().any(|suff| pkg.ends_with(suff))
+}
+
+enum ExpansionState {
+    Backslash(usize),
+    Dollar,
+    Name(String),
+    NameBraced(String),
+    Text,
+}
+
+fn expand_env_with<F>(value: &str, mut resolve_var: F) -> Result<String>
+where
+    F: FnMut(&str) -> Result<String, VarError>,
+{
+    let mut expansion_state = ExpansionState::Text;
+    let mut output = String::with_capacity(value.len());
+    let mut resolve_value = |name: &str| match resolve_var(name) {
+        Err(VarError::NotPresent) => {
+            bail!(tr!("undefined environment variable '{}'", name))
+        }
+        Err(VarError::NotUnicode(_)) => {
+            bail!(tr!("invalid non-unicode environment variable '{}'", name))
+        }
+        Ok(value) => Ok(value),
+    };
+
+    for character in value.chars() {
+        expansion_state = match expansion_state {
+            ExpansionState::Backslash(count) => match character {
+                '$' => {
+                    if count % 2 == 0 {
+                        output.extend(iter::repeat_n('\\', count));
+                        ExpansionState::Dollar
+                    } else {
+                        output.extend(iter::repeat_n('\\', count - 1));
+                        output.push('$');
+                        ExpansionState::Text
+                    }
+                }
+                '\\' => ExpansionState::Backslash(count + 1),
+                _ => {
+                    output.extend(iter::repeat_n('\\', count));
+                    output.push(character);
+                    ExpansionState::Text
+                }
+            },
+            ExpansionState::Dollar => match character {
+                '$' => {
+                    output.push('$');
+                    ExpansionState::Dollar
+                }
+                '\\' => {
+                    output.push('$');
+                    ExpansionState::Backslash(1)
+                }
+                '{' => ExpansionState::NameBraced(String::new()),
+                _ => {
+                    if character.is_ascii_alphanumeric() || character == '_' {
+                        ExpansionState::Name(character.to_string())
+                    } else {
+                        output.push('$');
+                        output.push(character);
+                        ExpansionState::Text
+                    }
+                }
+            },
+            ExpansionState::Name(mut name) => {
+                if character.is_ascii_alphanumeric() || character == '_' {
+                    name.push(character);
+                    ExpansionState::Name(name)
+                } else {
+                    output.push_str(&resolve_value(&name)?);
+                    match character {
+                        '$' => ExpansionState::Dollar,
+                        '\\' => ExpansionState::Backslash(1),
+                        _ => {
+                            output.push(character);
+                            ExpansionState::Text
+                        }
+                    }
+                }
+            }
+            ExpansionState::NameBraced(mut name) => {
+                if character == '}' {
+                    ensure!(
+                        !name.is_empty()
+                            && name
+                                .chars()
+                                .all(|character| character.is_ascii_alphanumeric()
+                                    || character == '_'),
+                        tr!("invalid environment variable '{}'", name)
+                    );
+                    output.push_str(&resolve_value(&name)?);
+                    ExpansionState::Text
+                } else {
+                    name.push(character);
+                    ExpansionState::NameBraced(name)
+                }
+            }
+            ExpansionState::Text => match character {
+                '$' => ExpansionState::Dollar,
+                '\\' => ExpansionState::Backslash(1),
+                _ => {
+                    output.push(character);
+                    ExpansionState::Text
+                }
+            },
+        };
+    }
+
+    match expansion_state {
+        ExpansionState::Backslash(count) => {
+            output.extend(iter::repeat_n('\\', count));
+        }
+        ExpansionState::Dollar => {
+            output.push('$');
+        }
+        ExpansionState::Name(name) => {
+            output.push_str(&resolve_value(&name)?);
+        }
+        ExpansionState::NameBraced(_) => {
+            bail!(tr!("unclosed environment variable expansion"));
+        }
+        ExpansionState::Text => {}
+    }
+
+    Ok(output)
 }
 
 impl Config {
@@ -1056,7 +1215,12 @@ then initialise it with:
         false
     }
 
-    fn parse_repo(&mut self, repo: &str, key: &str, value: Option<&str>) -> Result<()> {
+    fn parse_repo(
+        &mut self,
+        repo: &str,
+        key: &str,
+        value: Option<&str>,
+    ) -> Result<DirectiveStatus> {
         let enabled = value != Some("no");
         let value = value.context(tr!("key can not be empty"));
 
@@ -1068,13 +1232,16 @@ then initialise it with:
             "Depth" => repo.depth = value?.parse()?,
             "SkipReview" => repo.skip_review = enabled,
             "GenerateSrcinfo" => repo.force_srcinfo = enabled,
-            _ => eprintln!("{}", tr!("error: unknown option '{}' in repo", key)),
+            _ => {
+                eprintln!("{}", tr!("error: unknown option '{}' in repo", key));
+                return Ok(DirectiveStatus { recognized: false });
+            }
         }
 
-        Ok(())
+        Ok(DirectiveStatus { recognized: true })
     }
 
-    fn parse_env(&mut self, key: &str, value: Option<&str>) -> Result<()> {
+    fn parse_env(&mut self, key: &str, value: Option<&str>) -> Result<DirectiveStatus> {
         let value = value.context(tr!("key can not be empty"))?;
 
         ensure!(!key.is_empty(), tr!("key can not be empty"));
@@ -1085,10 +1252,10 @@ then initialise it with:
         );
 
         self.env.push((key.to_owned(), value.to_string()));
-        Ok(())
+        Ok(DirectiveStatus { recognized: true })
     }
 
-    fn parse_bin(&mut self, key: &str, value: Option<&str>) -> Result<()> {
+    fn parse_bin(&mut self, key: &str, value: Option<&str>) -> Result<DirectiveStatus> {
         let value = value
             .map(|s| s.to_string())
             .ok_or_else(|| anyhow!(tr!("key can not be empty")))?;
@@ -1112,16 +1279,19 @@ then initialise it with:
             "FileManagerFlags" => update_config_list(&mut self.fm_flags, &value),
             "ChrootFlags" => update_config_list(&mut self.chroot_flags, &value),
             "PreBuildCommand" => self.pre_build_command = Some(value),
-            _ => eprintln!(
-                "{}",
-                tr!("error: unknown option '{}' in section [bin]", key)
-            ),
+            _ => {
+                eprintln!(
+                    "{}",
+                    tr!("error: unknown option '{}' in section [bin]", key)
+                );
+                return Ok(DirectiveStatus { recognized: false });
+            }
         };
 
-        Ok(())
+        Ok(DirectiveStatus { recognized: true })
     }
 
-    fn parse_option(&mut self, key: &str, value: Option<&str>) -> Result<()> {
+    fn parse_option(&mut self, key: &str, value: Option<&str>) -> Result<DirectiveStatus> {
         let enabled = value != Some("no");
         let mut ok1 = true;
         let mut ok2 = true;
@@ -1188,7 +1358,7 @@ then initialise it with:
         }
 
         if ok1 {
-            return Ok(());
+            return Ok(DirectiveStatus { recognized: true });
         }
 
         let has_value = value.is_some();
@@ -1246,14 +1416,15 @@ then initialise it with:
             eprintln!(
                 "{}",
                 tr!("error: unknown option '{}' in section [options]", key)
-            )
+            );
+            Ok(DirectiveStatus { recognized: false })
         } else {
             ensure!(
                 ok1 || has_value,
                 tr!("option '{}' does not take a value", key)
             );
+            Ok(DirectiveStatus { recognized: true })
         }
-        Ok(())
     }
 
     pub fn aur_namespace(&self) -> &'static str {
@@ -1371,6 +1542,218 @@ fn log(level: LogLevel, msg: &str, color: &mut Colors) {
         LogLevel::ERROR => eprint!("{} {}", err.paint("error:"), msg),
         LogLevel::DEBUG if alpm_debug_enabled() => eprint!("debug: <alpm> {}", msg),
         _ => (),
+    }
+}
+
+#[cfg(test)]
+mod env_tests {
+    use super::{Config, ConfigParser, SortMode, expand_env_with};
+    use cini::Ini;
+    use std::collections::HashMap;
+    use std::env::VarError;
+    use std::fs;
+    use std::{ffi::OsString, os::unix::ffi::OsStringExt};
+
+    fn expand(value: &str) -> String {
+        let vars = vars();
+        expand_env_with(value, |name| {
+            vars.get(name)
+                .map(|value| value.to_string())
+                .ok_or(VarError::NotPresent)
+        })
+        .unwrap()
+    }
+
+    fn vars() -> HashMap<&'static str, &'static str> {
+        [
+            ("HOME", "/home/user"),
+            ("XDG_DATA_HOME", "/home/user/.local/share"),
+        ]
+        .into_iter()
+        .collect()
+    }
+
+    #[test]
+    fn errors_on_include_expansion_instead_of_parsing() {
+        let directory = tempfile::tempdir().unwrap();
+        fs::write(directory.path().join("$UNDEFINED"), "[options]\nBottomUp\n").unwrap();
+        let mut config = Config::default();
+        let mut parser = ConfigParser {
+            config: &mut config,
+            section: None,
+            system_config: None,
+        };
+
+        let result = parser.parse(
+            None,
+            &format!("Include = {}/$UNDEFINED\n", directory.path().display()),
+        );
+
+        assert!(result.is_err());
+        assert_eq!(config.sort_mode, SortMode::Auto);
+    }
+
+    #[test]
+    fn errors_on_invalid_name() {
+        assert!(expand_env_with("${HOME-}", |_| Ok(String::new())).is_err());
+        assert!(expand_env_with("${}", |_| Ok(String::new())).is_err());
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn errors_on_non_unicode_name() {
+        let result = expand_env_with("$BIRB", |_| {
+            Err(VarError::NotUnicode(OsString::from_vec(vec![0xff])))
+        });
+
+        assert_eq!(
+            result.unwrap_err().to_string(),
+            "invalid non-unicode environment variable 'BIRB'"
+        );
+    }
+
+    #[test]
+    fn errors_on_unclosed_braced() {
+        assert!(expand_env_with("${HOME", |_| Ok(String::new())).is_err());
+    }
+
+    #[test]
+    fn errors_on_undefined() {
+        let result = expand_env_with("$UNDEFINED", |_| Err(VarError::NotPresent));
+
+        assert_eq!(
+            result.unwrap_err().to_string(),
+            "undefined environment variable 'UNDEFINED'"
+        );
+    }
+
+    #[test]
+    fn errors_with_file_position_on_include() {
+        let directory = tempfile::tempdir().unwrap();
+        let included_file = directory.path().join("included.conf");
+        fs::write(
+            &included_file,
+            "[options]\n\
+             CloneDir = ${HOME-}\n",
+        )
+        .unwrap();
+        let mut config = Config::default();
+        let mut parser = ConfigParser {
+            config: &mut config,
+            section: None,
+            system_config: None,
+        };
+
+        let result = parser.parse(
+            Some("main.conf"),
+            &format!("Include = {}\n", included_file.display()),
+        );
+
+        assert_eq!(
+            result.unwrap_err().to_string(),
+            format!(
+                "main.conf:1: {}:2: invalid environment variable 'HOME-'",
+                included_file.display()
+            )
+        );
+    }
+
+    #[test]
+    fn escapes() {
+        assert_eq!(expand("\\$!"), "$!");
+        assert_eq!(expand("\\$HOME"), "$HOME");
+        assert_eq!(expand("\\\\"), "\\\\");
+        assert_eq!(expand("\\n"), "\\n");
+    }
+
+    #[test]
+    fn expands_braced() {
+        assert_eq!(expand("${HOME}"), "/home/user");
+    }
+
+    #[test]
+    fn expands_multiple() {
+        assert_eq!(
+            expand("$HOME/${XDG_DATA_HOME}"),
+            "/home/user//home/user/.local/share"
+        );
+    }
+
+    #[test]
+    fn expands_simple() {
+        assert_eq!(expand("$HOME"), "/home/user");
+    }
+
+    #[test]
+    fn ignores_undefined_in_unrecognized_options() {
+        let mut config = Config::default();
+        let mut parser = ConfigParser {
+            config: &mut config,
+            section: None,
+            system_config: None,
+        };
+
+        parser
+            .parse(
+                None,
+                "[options]\n\
+                 BottomUp\n\
+                 Unrecognized = $UNDEFINED\n",
+            )
+            .unwrap();
+
+        assert_eq!(config.sort_mode, SortMode::BottomUp);
+    }
+
+    #[test]
+    fn preserves_literals() {
+        assert_eq!(expand("$ HOME"), "$ HOME");
+        assert_eq!(expand("$"), "$");
+        assert_eq!(expand("$\\"), "$\\");
+    }
+
+    #[test]
+    fn preserves_non_expandable_directive_sections() {
+        let mut config = Config::default();
+        let mut parser = ConfigParser {
+            config: &mut config,
+            section: None,
+            system_config: None,
+        };
+
+        parser
+            .parse(None, "[env]\nLD_LIBRARY_PATH = $ORIGIN/$LIB\n")
+            .unwrap();
+
+        assert_eq!(
+            config.env,
+            vec![("LD_LIBRARY_PATH".to_string(), "$ORIGIN/$LIB".to_string())]
+        );
+    }
+
+    #[test]
+    fn preserves_non_expandable_directives() {
+        let mut config = Config::default();
+        let mut parser = ConfigParser {
+            config: &mut config,
+            section: None,
+            system_config: None,
+        };
+
+        parser
+            .parse(
+                None,
+                "[bin]\n\
+                 Pager = less -R -- \"$PAGER\"\n\
+                 PreBuildCommand = echo \"$PKGBASE\" \"${VERSION:-dev}\"\n",
+            )
+            .unwrap();
+
+        assert_eq!(config.pager_cmd.as_deref(), Some("less -R -- \"$PAGER\""));
+        assert_eq!(
+            config.pre_build_command.as_deref(),
+            Some("echo \"$PKGBASE\" \"${VERSION:-dev}\"")
+        );
     }
 }
 
