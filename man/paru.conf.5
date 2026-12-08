@@ -97,6 +97,11 @@ E.g. \fBMode = ar\fR or \fBMode = arp\fR.
 Periodically call sudo in the background to prevent it from timing out during
 long builds.
 
+Commands run by a PKGBUILD may reuse these credentials, depending on the sudo
+timestamp policy. Disabling this option does not clear credentials cached by
+earlier sudo commands. See
+.BR sudoers (5).
+
 Optionally args can be passed to choose how to loop the command. This may be
 useful for doas where looping is done differently.
 Use \fBNoSudoLoop\fR to disable the loop.
