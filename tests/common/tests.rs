@@ -103,6 +103,18 @@ async fn update() {
 }
 
 #[tokio::test]
+async fn update_install() {
+    let (tmp, ret) = run(&["-Sua", "pacaur"]).await.unwrap();
+    assert_eq!(ret, 0);
+    let alpm = alpm(&tmp).unwrap();
+    let db = alpm.localdb();
+    let pacaur = db.pkg("pacaur").unwrap();
+    assert_eq!(pacaur.reason(), PackageReason::Explicit);
+    assert_eq!(db.pkg("polybar").unwrap().version().as_str(), "3.5.6-1");
+    assert_in_local_repo(&alpm, "pacaur");
+}
+
+#[tokio::test]
 async fn update_ignore() {
     let (tmp, ret) = run(&["-Sua", "--ignore=polybar"]).await.unwrap();
     assert_eq!(ret, 0);
