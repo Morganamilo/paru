@@ -521,7 +521,15 @@ impl PkgbuildRepos {
             .collect::<Vec<_>>();
         self.fetch.merge(&never_accepted)?;
 
-        let reviewed = review(config, &self.fetch, &review_repos, true)?;
+        let paths = self
+            .repos
+            .iter()
+            .filter_map(|r| match &r.source {
+                RepoSource::Url(_, Some(path)) => path.to_str().map(|path| (r.name.as_str(), path)),
+                _ => None,
+            })
+            .collect::<Vec<_>>();
+        let reviewed = review(config, &self.fetch, &review_repos, true, &paths)?;
 
         let all_repos = repos.iter().map(|r| r.name.as_str()).collect::<Vec<_>>();
         merge_reviewed(&self.fetch, &reviewed, &all_repos)?;
