@@ -6,14 +6,15 @@
 # Silejonu <erwan.amans@gmail.com>, 2021\n"
 # Cedric Brisson <cedric@cedricbrisson.ca>, 2021\n"
 # Paragoumba <github@paragoumba.fr>, 2023\n"
+# Eliott Leboeuf <eliott.leboeuf@gmail.com>, 2025\n"
 msgid ""
 msgstr ""
 "Project-Id-Version: paru  1.10.0\n"
 "Report-Msgid-Bugs-To: https://github.com/Morganamilo/paru\n"
-"POT-Creation-Date: 2026-10-28 16:12+0000\n"
-"PO-Revision-Date: 2025-12-21 22:33+0100\n"
-"Last-Translator: Eliott Leboeuf <eliott.leboeuf@gmail.com>\n"
-"Language-Team: Eliott Leboeuf <eliott.leboeuf@gmail.com>\n"
+"POT-Creation-Date: 2026-11-13 22:58+0000\n"
+"PO-Revision-Date: 2026-12-15 12:00+0100\n"
+"Last-Translator: Mirilindo <294908613+Mirilindo@users.noreply.github.com>\n"
+"Language-Team: Mirilindo <294908613+Mirilindo@users.noreply.github.com>\n"
 "Language: fr\n"
 "MIME-Version: 1.0\n"
 "Content-Type: text/plain; charset=UTF-8\n"
@@ -21,45 +22,45 @@ msgstr ""
 "Plural-Forms: nplurals=2; plural=(n > 1);\n"
 "X-Generator: Poedit 3.8\n"
 
-#: src/clean.rs:36
+#: src/clean.rs:37
 msgid "Do you want to clean ALL AUR packages from cache?"
 msgstr "Voulez-vous supprimer TOUS les paquets AUR du cache ?"
 
-#: src/clean.rs:38
+#: src/clean.rs:39
 msgid "Do you want to clean all other AUR packages from cache?"
 msgstr "Voulez-vous supprimer tous les autres paquets AUR du cache ?"
 
-#: src/clean.rs:41
+#: src/clean.rs:42
 msgid "Clone Directory: {}"
-msgstr "Dossier Clone : {}"
+msgstr "Dossier clone : {}"
 
-#: src/clean.rs:47
+#: src/clean.rs:48
 msgid ""
 "\n"
 "Diff Directory: {}"
 msgstr ""
 "\n"
-"Dossier Diff : {}"
+"Dossier diff : {}"
 
-#: src/clean.rs:49
+#: src/clean.rs:50
 msgid "Do you want to remove all saved diffs?"
 msgstr "Voulez-vous supprimer toutes les diffs sauvegardées ?"
 
-#: src/clean.rs:65
+#: src/clean.rs:66
 msgid "can't open diff dir: {}"
 msgstr "impossible d'ouvrir le dossier diff : {}"
 
-#: src/clean.rs:76 src/clean.rs:180
+#: src/clean.rs:77 src/clean.rs:181
 msgid "could not remove '{}'"
 msgstr "impossible de supprimer '{}'"
 
-#: src/clean.rs:95
+#: src/clean.rs:96
 msgid "can't open clone dir: {}"
 msgstr "impossible d'ouvrir le dossier clone : {}"
 
-#: src/clean.rs:141
+#: src/clean.rs:142
 msgid "could not parse .SRCINFO for '{}'"
-msgstr "impossible de trouver .SRCINFO pour '{}'"
+msgstr "impossible d'analyser le .SRCINFO de '{}'"
 
 #: src/command_line.rs:134
 msgid "option {} expects a value"
@@ -67,7 +68,7 @@ msgstr "l'option {} nécessite une valeur"
 
 #: src/command_line.rs:165 src/command_line.rs:392
 msgid "option {} does not allow a value"
-msgstr "option {} ne prend pas de valeur"
+msgstr "l'option {} ne prend pas de valeur"
 
 #: src/command_line.rs:383
 msgid "unknown option --{}"
@@ -77,16 +78,15 @@ msgstr "option inconnue --{}"
 msgid "unknown option -{}"
 msgstr "option inconnue -{}"
 
-#: src/completion.rs:26 src/search.rs:179 src/sync.rs:118
-#, fuzzy
+#: src/completion.rs:33 src/search.rs:179 src/sync.rs:118
 msgid "failed to decode package list"
-msgstr "échec du téléchargement des sources"
+msgstr "échec du décodage de la liste des paquets"
 
-#: src/completion.rs:35
+#: src/completion.rs:42
 msgid "failed to open cache file '{}'"
 msgstr "échec de l'ouverture du fichier de cache '{}'"
 
-#: src/completion.rs:83
+#: src/completion.rs:90
 msgid "could not update aur cache"
 msgstr "impossible de mettre à jour le cache de l'AUR"
 
@@ -96,7 +96,7 @@ msgstr "valeur '{val}' invalide pour la clé '{key}', attendu : {exp}"
 
 #: src/config.rs:347
 msgid "unknown mode {}"
-msgstr "option inconnue {}"
+msgstr "mode inconnu {}"
 
 #: src/config.rs:582
 msgid "section can not be called {}"
@@ -112,7 +112,7 @@ msgstr "dossier de configuration introuvable"
 
 #: src/config.rs:623
 msgid "failed to find state directory"
-msgstr "dossier de cache introuvable"
+msgstr "dossier d'état introuvable"
 
 #: src/config.rs:669
 msgid "config file '{}' does not exist"
@@ -136,7 +136,7 @@ msgstr "échec d'initialisation d'alpm : root={} dbpath={}"
 
 #: src/config.rs:976 src/config.rs:1138
 msgid "value can not be empty for key '{}'"
-msgstr "la valeur ne peut être vide pour la clé '{}'"
+msgstr "la valeur ne peut pas être vide pour la clé '{}'"
 
 #: src/config.rs:992
 msgid "key '{}' does not belong to a section"
@@ -148,7 +148,7 @@ msgstr "la clé ne peut pas être vide"
 
 #: src/config.rs:1016
 msgid "error: unknown option '{}' in repo"
-msgstr "erreur: option '{}' inconnue dans la section [bin]"
+msgstr "erreur : option '{}' inconnue dans le dépôt"
 
 #: src/config.rs:1026
 msgid "key can not contain null bytes"
@@ -184,57 +184,57 @@ msgid "  failed to sync {}"
 msgstr "  erreur de synchronisation de {}"
 
 #: src/config.rs:1286 src/config.rs:1292
-#, fuzzy
 msgid "invalid release age '{}'"
-msgstr "toml invalide : {}"
+msgstr "âge de publication '{}' invalide"
 
 #: src/config.rs:1297
 msgid "release age '{}' is too large"
-msgstr ""
+msgstr "âge de publication '{}' trop élevé"
 
-#: src/devel.rs:136 src/download.rs:207
+#: src/devel.rs:141 src/download.rs:207
 msgid "Querying AUR..."
 msgstr "Interrogation de l'AUR..."
 
-#: src/devel.rs:157 src/devel.rs:182 src/install.rs:203
+#: src/devel.rs:170 src/install.rs:198
 msgid "failed to parse srcinfo for '{}'"
-msgstr "échec de l'analyse du srcinfo pour '{}'"
+msgstr "échec de l'analyse du .SRCINFO pour '{}'"
 
-#: src/devel.rs:201
+#: src/devel.rs:186
 msgid "Looking for devel repos..."
-msgstr "Recherche des dépôts devel..."
+msgstr "Recherche des dépôts git des paquets de développement..."
 
-#: src/devel.rs:210
+#: src/devel.rs:195
 msgid "failed to save devel info"
-msgstr "échec de l'enregistrement des informations devel"
+msgstr ""
+"échec de l'enregistrement des informations sur les paquets de développement"
+
+#: src/devel.rs:203
+msgid "failed to create state directory: {}"
+msgstr "échec de la création du dossier d'état : {}"
 
 #: src/devel.rs:218
-msgid "failed to create state directory: {}"
-msgstr "dossier de cache introuvable : {}"
-
-#: src/devel.rs:233
 msgid "failed to create temporary file: {}"
-msgstr "échec de la création d'un fichier temporaire : {}"
+msgstr "échec de la création d'un fichier temporaire : {}"
 
-#: src/devel.rs:238
+#: src/devel.rs:223
 msgid "failed to write to temporary file: {}"
-msgstr "échec de l'écriture d'un fichier temporaire : {}"
+msgstr "échec de l'écriture dans le fichier temporaire : {}"
 
-#: src/devel.rs:244
+#: src/devel.rs:229
 msgid "failed to rename '{temp}' to '{devel_toml}'"
-msgstr "erreur de renommage '{temp}' en '{devel_toml}'"
+msgstr "échec du renommage de '{temp}' en '{devel_toml}'"
 
-#: src/devel.rs:496
+#: src/devel.rs:494
 msgid "package does not have an update"
 msgstr "le paquet n'a pas de mise à jour"
 
-#: src/devel.rs:542
+#: src/devel.rs:540
 msgid "failed to lookup: {}"
 msgstr "erreur lors de la recherche : {}"
 
-#: src/devel.rs:570
+#: src/devel.rs:568
 msgid "invalid toml: {}"
-msgstr "toml invalide : {}"
+msgstr "toml invalide : {}"
 
 #: src/download.rs:100
 msgid "packages not in the AUR: "
@@ -252,25 +252,32 @@ msgstr "orphelins : "
 msgid "downloading: {pkg}"
 msgstr "téléchargement : {pkg}"
 
-#: src/download.rs:279 src/download.rs:602 src/info.rs:60 src/info.rs:185
+#: src/download.rs:279 src/download.rs:636 src/info.rs:60 src/info.rs:185
 #: src/query.rs:49
 msgid "package '{}' was not found"
 msgstr "le paquet '{}' n'a pas été trouvé"
 
-#: src/download.rs:291
-#, fuzzy
+#: src/download.rs:292
+msgid "invalid package base '{}'"
+msgstr "base de paquet '{}' invalide"
+
+#: src/download.rs:300
 msgid "duplicate PKGBUILD: {}"
-msgstr "paquets en doublon : {}"
+msgstr "PKGBUILD en double : {}"
 
-#: src/download.rs:307
+#: src/download.rs:322
+msgid "copy destination for '{}' overlaps a source directory"
+msgstr "la destination de copie de '{}' chevauche un dossier source"
+
+#: src/download.rs:338
 msgid "package '{}' exists but has no PKGBUILD -- skipping"
-msgstr ""
+msgstr "le paquet '{}' existe mais n'a pas de PKGBUILD -- ignoré"
 
-#: src/download.rs:340
+#: src/download.rs:371
 msgid "Downloading PKGBUILDs..."
 msgstr "Téléchargement des PKGBUILDs..."
 
-#: src/download.rs:344
+#: src/download.rs:375
 msgid " PKGBUILDs up to date"
 msgstr " PKGBUILDs à jour"
 
@@ -282,51 +289,51 @@ msgstr "échec du lancement :"
 msgid "Pacman is currently in use, please wait..."
 msgstr "Pacman est en cours d'utilisation, veuillez patienter..."
 
-#: src/fmt.rs:24 src/info.rs:280 src/search.rs:299 src/search.rs:356
+#: src/fmt.rs:25 src/info.rs:280 src/search.rs:306 src/search.rs:371
 msgid "None"
 msgstr "Aucun"
 
-#: src/fmt.rs:245
+#: src/fmt.rs:292
 msgid "Repo"
 msgstr "Dépôt"
 
-#: src/fmt.rs:252
+#: src/fmt.rs:299
 msgid "Repo Make"
-msgstr "Dépôts (compilation)"
+msgstr "Dépôt pour la compilation"
 
-#: src/fmt.rs:272
+#: src/fmt.rs:319
 msgid "Pkgbuilds Make"
-msgstr "PKGBUILDs de compilation"
+msgstr "PKGBUILDs pour la compilation"
 
-#: src/fmt.rs:274
+#: src/fmt.rs:321
 msgid "Aur Make"
-msgstr "AUR (compilation)"
+msgstr "AUR pour la compilation"
 
-#: src/fmt.rs:316
+#: src/fmt.rs:363
 msgid "Repo ({})"
 msgstr "Dépôt ({})"
 
-#: src/fmt.rs:324
+#: src/fmt.rs:371
 msgid "Old Version"
-msgstr "Ancienne Version"
+msgstr "Ancienne version"
 
-#: src/fmt.rs:325
+#: src/fmt.rs:372
 msgid "New Version"
-msgstr "Nouvelle Version"
+msgstr "Nouvelle version"
 
-#: src/fmt.rs:326
+#: src/fmt.rs:373
 msgid "Make Only"
-msgstr "Make Uniquement"
+msgstr "Compilation uniquement"
 
-#: src/fmt.rs:327
+#: src/fmt.rs:374
 msgid "Yes"
 msgstr "Oui"
 
-#: src/fmt.rs:328 src/info.rs:226
+#: src/fmt.rs:375 src/info.rs:226
 msgid "No"
 msgstr "Non"
 
-#: src/fmt.rs:417
+#: src/fmt.rs:464
 msgid "insufficient columns available for table display"
 msgstr "nombre insuffisant de colonnes disponibles pour l'affichage du tableau"
 
@@ -348,7 +355,7 @@ msgstr "    paru <paquet(s)>"
 
 #: src/help.rs:9
 msgid "Pacman operations:"
-msgstr "Opérations Pacman:"
+msgstr "Opérations Pacman :"
 
 #: src/help.rs:10
 msgid "    paru {-h --help}"
@@ -372,11 +379,11 @@ msgstr "    paru {-Q --query}       [options] [paquet(s)]"
 
 #: src/help.rs:15
 msgid "    paru {-R --remove}      [options] <package(s)>"
-msgstr "    paru {-R --remove}      [options] <paquets(s)>"
+msgstr "    paru {-R --remove}      [options] <paquet(s)>"
 
 #: src/help.rs:16
 msgid "    paru {-S --sync}        [options] [package(s)]"
-msgstr "    paru {-S --sync}        [options] [paquets(s)]"
+msgstr "    paru {-S --sync}        [options] [paquet(s)]"
 
 #: src/help.rs:17
 msgid "    paru {-T --deptest}     [options] [package(s)]"
@@ -388,7 +395,7 @@ msgstr "    paru {-U --upgrade}     [options] [fichier(s)]"
 
 #: src/help.rs:20
 msgid "New operations:"
-msgstr "Nouvelles opérations:"
+msgstr "Nouvelles opérations :"
 
 #: src/help.rs:21
 msgid "    paru {-P --show}        [options]"
@@ -404,11 +411,11 @@ msgstr "    paru {-B --build}       [dossier(s)]"
 
 #: src/help.rs:25
 msgid "If no arguments are provided 'paru -Syu' will be performed"
-msgstr "Si aucun argument n'est fourni 'paru -Syu' sera exécuté"
+msgstr "Si aucun argument n'est fourni, 'paru -Syu' sera exécuté"
 
 #: src/help.rs:27
 msgid "Options without operation:"
-msgstr "Options sans opérations :"
+msgstr "Options sans opération :"
 
 #: src/help.rs:28
 msgid "    -c --clean            Remove unneeded dependencies"
@@ -418,7 +425,7 @@ msgstr "    -c --clean            Supprimer les dépendances inutiles"
 msgid ""
 "       --gendb            Generates development package DB used for updating"
 msgstr ""
-"       --gendb            Génèrer la BDD de paquets de développement "
+"       --gendb            Générer la BDD de paquets de développement "
 "utilisée pour mettre à jour"
 
 #: src/help.rs:31
@@ -434,8 +441,8 @@ msgstr ""
 msgid ""
 "       --pkgbuilds         Assume targets are from pkgbuild repositories"
 msgstr ""
-"       --pkgbuilds         Supposer que les cibles sont dans les dépôts "
-"pkgbuild"
+"       --pkgbuilds         Supposer que les cibles sont dans les dépôts de "
+"PKGBUILDs"
 
 #: src/help.rs:34
 msgid "    -a --aur               Assume targets are from the AUR"
@@ -443,7 +450,7 @@ msgstr "    -a --aur               Supposer que les cibles sont dans l'AUR"
 
 #: src/help.rs:35
 msgid "    --mode      <mode>     Sets where paru looks for targets"
-msgstr "    --mode      <mode>     Définit où paru recherche les cibles"
+msgstr "    --mode      <mode>     Définir où paru recherche les cibles"
 
 #: src/help.rs:37
 msgid ""
@@ -461,99 +468,98 @@ msgstr "    --aururl    <url>      Définir une URL alternative pour l'AUR"
 msgid ""
 "    --aurrpcur  <url>      Set an alternative URL for the AUR /rpc endpoint"
 msgstr ""
-"    --aurrpcur  <url>      Définir une URL alternative pour l'AUR / RPC "
-"distant"
+"    --aurrpcur  <url>      Définir une URL alternative pour le point de "
+"terminaison /rpc de l'AUR"
 
 #: src/help.rs:41
 msgid "    --clonedir  <dir>      Directory used to download and run PKGBUILDs"
 msgstr ""
-"    --clonedir  <dossier>  Dossier utilisé pour télécharger et exécuter "
+"    --clonedir  <dossier>  Dossier utilisé pour télécharger et exécuter les "
 "PKGBUILDs"
 
 #: src/help.rs:43
 msgid "    --makepkg   <file>     makepkg command to use"
-msgstr "    --makepkg   <fichier>      Commande makepkg à utiliser"
+msgstr "    --makepkg   <fichier>  Commande makepkg à utiliser"
 
 #: src/help.rs:44
 msgid "    --mflags    <flags>    Pass arguments to makepkg"
-msgstr "    --mflags    <arguments>    Passer des arguments à makepkg"
+msgstr "    --mflags    <options>  Passer des arguments à makepkg"
 
 #: src/help.rs:45
 msgid "    --pacman    <file>     pacman command to use"
-msgstr "    --pacman    <fichier>      Commande pacman à utiliser"
+msgstr "    --pacman    <fichier>  Commande pacman à utiliser"
 
 #: src/help.rs:46
 msgid "    --git       <file>     git command to use"
-msgstr "    --git       <fichier>      Commande git à utiliser"
+msgstr "    --git       <fichier>  Commande git à utiliser"
 
 #: src/help.rs:47
 msgid "    --gitflags  <flags>    Pass arguments to git"
-msgstr "    --gitflags  <arguments>    Passer des arguments à git"
+msgstr "    --gitflags  <options>  Passer des arguments à git"
 
 #: src/help.rs:48
 msgid "    --sudo      <file>     sudo command to use"
-msgstr "    --sudo      <fichier>      Commande sudo à utiliser"
+msgstr "    --sudo      <fichier>  Commande sudo à utiliser"
 
 #: src/help.rs:49
 msgid "    --sudoflags <flags>    Pass arguments to sudo"
-msgstr "    --sudoflags <arguments>    Passer des arguments à sudo"
+msgstr "    --sudoflags <options>  Passer des arguments à sudo"
 
 #: src/help.rs:50
 msgid "    --pkgctl    <file>     pkgctl command to use"
-msgstr "    --pkgctl    <fichier>      Commande pkgctl à utiliser"
+msgstr "    --pkgctl    <fichier>  Commande pkgctl à utiliser"
 
 #: src/help.rs:51
 msgid "    --bat       <file>     bat command to use"
-msgstr "    --bat       <fichier>      Commande bat à utiliser"
+msgstr "    --bat       <fichier>  Commande bat à utiliser"
 
 #: src/help.rs:52
 msgid "    --batflags  <flags>    Pass arguments to bat"
-msgstr "    --batflags  <arguments>    Passer des arguments à bat"
+msgstr "    --batflags  <options>  Passer des arguments à bat"
 
 #: src/help.rs:53
 msgid "    --gpg       <file>     gpg command to use"
-msgstr "    --gpg       <fichier>      Commande gpg à utiliser"
+msgstr "    --gpg       <fichier>  Commande gpg à utiliser"
 
 #: src/help.rs:54
 msgid "    --gpgflags  <flags>    Pass arguments to gpg"
-msgstr "    --gpgflags  <arguments>    Passer des arguments à gpg"
+msgstr "    --gpgflags  <options>  Passer des arguments à gpg"
 
 #: src/help.rs:55
 msgid "    --fm        <file>     File manager to use for PKGBUILD review"
 msgstr ""
-"    --fm        <fichier>      Gestionnaire de fichiers à utiliser pour la "
+"    --fm        <fichier>  Gestionnaire de fichiers à utiliser pour la "
 "relecture des PKGBUILDs"
 
 #: src/help.rs:56
 msgid "    --fmflags   <flags>    Pass arguments to file manager"
 msgstr ""
-"    --fmflags   <arguments>    Passer des arguments au gestionnaire de "
-"fichiers"
+"    --fmflags   <options>  Passer des arguments au gestionnaire de fichiers"
 
 #: src/help.rs:58
 msgid "    --completioninterval   <n> Time in days to refresh completion cache"
 msgstr ""
-"    --completioninterval   <n> Temps (en jours) pour rafraîchir le cache de "
-"complétion"
+"    --completioninterval   <n> Intervalle (en jours) de rafraîchissement du "
+"cache de complétion"
 
 #: src/help.rs:59
 msgid ""
 "    --sortby    <field>    Sort AUR results by a specific field during search"
 msgstr ""
-"    --sortby    <field>    Trier les résultats de l'AUR par un champ "
+"    --sortby    <champ>    Trier les résultats de l'AUR par un champ "
 "spécifique pendant la recherche"
 
 #: src/help.rs:60
 msgid "    --searchby  <field>    Search for packages using a specified field"
 msgstr ""
-"    --searchby  <field>    Rechercher des paquets en utilisant un champ "
+"    --searchby  <champ>    Rechercher des paquets en utilisant un champ "
 "spécifique"
 
 #: src/help.rs:61
 msgid ""
 "    --limit     <limit>    Limits the number of items returned in a search"
 msgstr ""
-"    --limit     <limit>    Limiter le nombre d'éléments retournés dans une "
+"    --limit     <limite>   Limiter le nombre d'éléments retournés dans une "
 "recherche"
 
 #: src/help.rs:62
@@ -572,8 +578,8 @@ msgstr "    --review               Ne pas passer le processus de relecture"
 #: src/help.rs:66
 msgid "    --[no]upgrademenu      Show interactive menu to skip upgrades"
 msgstr ""
-"    --[no]upgrademenu      Montrer le menu interactif pour passer les mises "
-"à jour"
+"    --[no]upgrademenu      Afficher le menu interactif pour ignorer des "
+"mises à jour"
 
 #: src/help.rs:67
 msgid "    --[no]removemake       Remove makedepends after install"
@@ -599,7 +605,7 @@ msgstr ""
 #: src/help.rs:72
 msgid "    --[no]pgpfetch         Prompt to import PGP keys from PKGBUILDs"
 msgstr ""
-"    --[no]pgpfetch         Demande à importer les clés PGP depuis les "
+"    --[no]pgpfetch         Proposer d'importer les clés PGP requises par les "
 "PKGBUILDs"
 
 #: src/help.rs:73
@@ -614,30 +620,30 @@ msgstr ""
 msgid ""
 "    --[no]savechanges      Commit changes to pkgbuilds made during review"
 msgstr ""
-"    --[no]savechanges      Valider les changements apportés aux PKGBUILDs "
-"pendant la révision"
+"    --[no]savechanges      Enregistrer dans git les modifications apportées "
+"aux PKGBUILDs pendant la relecture"
 
 #: src/help.rs:75
 msgid "    --[no]newsonupgrade    Print new news during sysupgrade"
 msgstr ""
-"    --[no]newsonupgrade    Afficher les dernières nouvelles pendant la mise "
-"à jour du système"
+"    --[no]newsonupgrade    Afficher les nouvelles non lues pendant la mise à "
+"jour du système"
 
 #: src/help.rs:76
 msgid ""
 "    --[no]combinedupgrade  Refresh then perform the repo and AUR upgrade "
 "together"
 msgstr ""
-"    --[no]combinedupgrade  Rafraîchir et effectuer les mises à jour du dépôt "
-"et de l'AUR en même temps"
+"    --[no]combinedupgrade  Rafraîchir et effectuer les mises à jour des "
+"dépôts et de l'AUR en même temps"
 
 #: src/help.rs:77
 msgid ""
 "    --[no]batchinstall     Build multiple AUR packages then install them "
 "together"
 msgstr ""
-"    --[no]batchinstall     Compiler plusieurs paquets depuis l'AUR et les "
-"installer en même temps"
+"    --[no]batchinstall     Compiler plusieurs paquets AUR puis les installer "
+"ensemble"
 
 #: src/help.rs:78
 msgid ""
@@ -658,15 +664,15 @@ msgid ""
 "    --[no]installdebug     Also install debug packages when a package "
 "provides them"
 msgstr ""
-"    --[no]installdebug     Installer aussi les paquets de déboguage quand un "
-"paquet les fournit"
+"    --[no]installdebug     Installer également les paquets de débogage "
+"lorsqu'un paquet en fournit"
 
 #: src/help.rs:81
 msgid ""
 "    --[no]sudoloop         Loop sudo calls in the background to avoid timeout"
 msgstr ""
-"    --[no]sudoloop         Appeler sudo en arrière-plan pour éviter "
-"l’expiration du délai"
+"    --[no]sudoloop         Relancer sudo en boucle en arrière-plan pour "
+"éviter l'expiration du délai"
 
 #: src/help.rs:82
 msgid "    --[no]chroot           Build packages in a chroot"
@@ -703,14 +709,16 @@ msgid ""
 "    --nocheck              Don't resolve checkdepends or run the check "
 "function"
 msgstr ""
-"    --nocheck              Ne pas résoudre les dépendances ou lancer la "
-"fonction de vérification"
+"    --nocheck              Ne pas résoudre les dépendances de vérification "
+"ni lancer la fonction check"
 
 #: src/help.rs:90
 msgid ""
 "    --rootchrootpkgs       Packages to install in the root chroot (default: "
 "base-devel)"
 msgstr ""
+"    --rootchrootpkgs       Paquets à installer dans le chroot racine (par "
+"défaut : base-devel)"
 
 #: src/help.rs:92
 msgid ""
@@ -723,46 +731,53 @@ msgstr ""
 #: src/help.rs:93
 msgid "    --ignoredevel          Ignore devel upgrades for specified packages"
 msgstr ""
-"    --ignoredevel          Ignorer les mises à jour devel pour les paquets "
-"spécifiques"
+"    --ignoredevel          Ignorer les mises à jour de développement pour "
+"les paquets spécifiés"
 
 #: src/help.rs:94
 msgid "    --minimumreleaseage <duration>  Minimum age of AUR package changes"
 msgstr ""
+"    --minimumreleaseage <durée>     Âge minimum des modifications des "
+"paquets AUR"
 
 #: src/help.rs:95
 msgid ""
 "    --nominimumreleaseage          Disable the minimum release age check"
 msgstr ""
+"    --nominimumreleaseage          Désactiver la vérification de l'âge "
+"minimum de publication"
 
 #: src/help.rs:96
 msgid ""
 "    --minimumreleaseageexclude <packages>  Exempt packages from the age check"
 msgstr ""
+"    --minimumreleaseageexclude <paquets>   Exclure des paquets de la "
+"vérification de l'âge"
 
 #: src/help.rs:97
 msgid ""
 "    --bottomup             Shows AUR's packages first and then repository's"
 msgstr ""
 "    --bottomup             Afficher les paquets de l'AUR en premier et ceux "
-"du dépôt ensuite"
+"des dépôts ensuite"
 
 #: src/help.rs:98
 msgid ""
 "    --topdown              Shows repository's packages first and then AUR's"
 msgstr ""
-"    --topdown              Afficher les paquets du dépôt et ceux de l'AUR "
-"ensuite"
+"    --topdown              Afficher les paquets des dépôts en premier et "
+"ceux de l'AUR ensuite"
 
 #: src/help.rs:99
 msgid ""
 "    --auto                 Use bottom-up ordering for menus, top-down "
 "otherwise"
 msgstr ""
+"    --auto                 Ordre bottomup dans les menus, topdown ailleurs"
 
 #: src/help.rs:101
 msgid "show specific options:"
-msgstr "Options spécifiques de --show :"
+msgstr "Options d'affichage (-P, --show) :"
 
 #: src/help.rs:102
 msgid "    -c --complete         Used for completions"
@@ -771,16 +786,15 @@ msgstr "    -c --complete         Utilisé pour les complétions"
 #: src/help.rs:103
 msgid "    -s --stats            Display system package statistics"
 msgstr ""
-"    -s --stats            Afficher des statistiques sur les paquets du "
-"système"
+"    -s --stats            Afficher des statistiques sur les paquets installés"
 
 #: src/help.rs:104
 msgid "    -w --news             Print arch news"
-msgstr "    -w --news             Afficher les nouvelles d'arch"
+msgstr "    -w --news             Afficher les nouvelles d'Arch"
 
 #: src/help.rs:106
 msgid "getpkgbuild specific options:"
-msgstr "Options spécifiques de --getpkgbuild :"
+msgstr "Options de téléchargement des PKGBUILDs (-G, --getpkgbuild) :"
 
 #: src/help.rs:107
 msgid "    -p --print            Print pkgbuild to stdout"
@@ -797,11 +811,11 @@ msgstr "    -s --ssh              Cloner le paquet via SSH"
 
 #: src/help.rs:111
 msgid "Build specific options:"
-msgstr "Options de compilation spécifiques :"
+msgstr "Options de compilation (-B, --build) :"
 
 #: src/help.rs:112
 msgid "    -i --install          Install package as well as building"
-msgstr "    -i --install          Installer le paquet après l'avoir compilé"
+msgstr "    -i --install          Installer le paquet en plus de le compiler"
 
 #: src/info.rs:91 src/info.rs:196 src/info.rs:230
 msgid "Name"
@@ -869,7 +883,7 @@ msgstr "Dernière mise à jour"
 
 #: src/info.rs:107 src/info.rs:254
 msgid "Out Of Date"
-msgstr "Pas à jour"
+msgstr "Obsolète"
 
 #: src/info.rs:108 src/info.rs:259
 msgid "ID"
@@ -881,7 +895,7 @@ msgstr "ID de base du paquet"
 
 #: src/info.rs:110 src/info.rs:261
 msgid "Keywords"
-msgstr "Mots clés"
+msgstr "Mots-clés"
 
 #: src/info.rs:111 src/info.rs:263
 msgid "Snapshot URL"
@@ -899,149 +913,159 @@ msgstr "erreur :"
 msgid "could not get news"
 msgstr "impossible de récupérer les nouvelles"
 
-#: src/install.rs:172 src/install.rs:1131
+#: src/install.rs:172 src/install.rs:1123
 msgid "Proceed with installation?"
 msgstr "Procéder à l'installation ?"
 
-#: src/install.rs:207
+#: src/install.rs:202
 msgid "could not find .SRCINFO for '{}'"
 msgstr "impossible de trouver le .SRCINFO pour '{}'"
 
-#: src/install.rs:353
+#: src/install.rs:352
 msgid "could not find package '{pkg}' in package list for '{base}'"
 msgstr ""
 "le paquet '{pkg}' n'a pas été trouvé dans la liste des paquets pour '{base}'"
 
-#: src/install.rs:451
+#: src/install.rs:440
 msgid "packages failed to build: {}"
-msgstr "la compilation des paquets suivants a échouée : {}"
+msgstr "la compilation des paquets suivants a échoué : {}"
 
-#: src/install.rs:519
+#: src/install.rs:508
 msgid "adding {} to the install list"
 msgstr "ajout de {} à la liste des installations"
 
-#: src/install.rs:549 src/install.rs:564
+#: src/install.rs:538 src/install.rs:553
 msgid "failed to download sources for '{}'"
 msgstr "échec du téléchargement des sources pour '{}'"
 
-#: src/install.rs:573 src/install.rs:599 src/install.rs:607
+#: src/install.rs:562 src/install.rs:588 src/install.rs:596
 msgid "failed to build '{}'"
 msgstr "échec de la compilation de '{}'"
 
-#: src/install.rs:576 src/install.rs:780
+#: src/install.rs:565 src/install.rs:773
 msgid "{}: parsing pkg list..."
 msgstr "{} : analyse de la liste des paquets..."
 
-#: src/install.rs:580
+#: src/install.rs:569
 msgid "package list does not match srcinfo"
-msgstr "la liste de paquet ne correspond pas avec le fichier srcinfo"
+msgstr "la liste des paquets ne correspond pas au .SRCINFO"
 
-#: src/install.rs:614
+#: src/install.rs:587
+msgid "package list contains different output directories"
+msgstr "la liste des paquets contient des dossiers de sortie différents"
+
+#: src/install.rs:603
 msgid "{}-{} is up to date -- skipping build"
-msgstr "{}-{} est à jour -- inutile de recompiler le paquet"
+msgstr "{}-{} est à jour -- compilation ignorée"
 
-#: src/install.rs:771
+#: src/install.rs:764
 msgid "can't build {base}, deps not satisfied: {deps}"
-msgstr "impossible de construire {base}, dépendances non satisfaites: {deps}"
+msgstr "impossible de compiler {base}, dépendances non satisfaites : {deps}"
 
-#: src/install.rs:842
+#: src/install.rs:829
 msgid "fetching devel info..."
-msgstr "récupération des informations de devel..."
+msgstr "récupération des informations sur les paquets de développement..."
 
-#: src/install.rs:907 src/lib.rs:258
+#: src/install.rs:894 src/lib.rs:258
 msgid "no targets specified (use -h for help)"
 msgstr "aucune cible spécifiée (utiliser -h pour l'aide)"
 
-#: src/install.rs:1011 src/install.rs:1101 src/search.rs:456 src/search.rs:482
+#: src/install.rs:1003 src/install.rs:1093 src/search.rs:482 src/search.rs:508
 #: src/lib.rs:322
 msgid " there is nothing to do"
 msgstr " il n'y a rien à faire"
 
-#: src/install.rs:1019
+#: src/install.rs:1011
 msgid "Resolving dependencies..."
 msgstr "Résolution des dépendances..."
 
-#: src/install.rs:1080
+#: src/install.rs:1072
 msgid "can't install AUR package as root"
-msgstr "impossible d'installer le paquet de l'AUR en tant que root"
+msgstr "impossible d'installer un paquet AUR en tant que root"
 
-#: src/install.rs:1083
+#: src/install.rs:1075
 msgid "--downloadonly can't be used for AUR packages"
 msgstr "--downloadonly ne peut pas être utilisé pour les paquets de l'AUR"
 
-#: src/install.rs:1117
+#: src/install.rs:1109
 msgid "Remove make dependencies after install?"
 msgstr "Désinstaller les dépendances de compilation après l'installation ?"
 
-#: src/install.rs:1128
+#: src/install.rs:1120
 msgid "Proceed to review?"
 msgstr "Procéder à la relecture ?"
 
-#: src/install.rs:1182
+#: src/install.rs:1175
 msgid "no architecture"
-msgstr "pas d'architecture"
+msgstr "aucune architecture définie"
 
-#: src/install.rs:1196
+#: src/install.rs:1189
 msgid "The following packages are not compatible with your architecture:"
 msgstr "Les paquets suivants ne sont pas compatibles avec votre architecture :"
 
-#: src/install.rs:1210
+#: src/install.rs:1203
 msgid "Would you like to try build them anyway?"
 msgstr "Voulez-vous quand même essayer de les compiler ?"
 
-#: src/install.rs:1343
+#: src/install.rs:1336
 msgid "{n} day"
 msgid_plural "{n} days"
-msgstr[0] ""
-msgstr[1] ""
+msgstr[0] "{n} jour"
+msgstr[1] "{n} jours"
 
-#: src/install.rs:1346
+#: src/install.rs:1339
 msgid "{n} hour"
 msgid_plural "{n} hours"
-msgstr[0] ""
-msgstr[1] ""
+msgstr[0] "{n} heure"
+msgstr[1] "{n} heures"
 
-#: src/install.rs:1349
+#: src/install.rs:1342
 msgid "{n} minute"
 msgid_plural "{n} minutes"
-msgstr[0] ""
-msgstr[1] ""
+msgstr[0] "{n} minute"
+msgstr[1] "{n} minutes"
 
-#: src/install.rs:1351
+#: src/install.rs:1344
 msgid "{n} second"
 msgid_plural "{n} seconds"
-msgstr[0] ""
-msgstr[1] ""
+msgstr[0] "{n} seconde"
+msgstr[1] "{n} secondes"
 
-#: src/install.rs:1386
+#: src/install.rs:1379
 msgid ""
 "AUR package '{}' changed while downloading PKGBUILDs; retry the operation"
 msgstr ""
+"le paquet AUR '{}' a changé pendant le téléchargement des PKGBUILDs ; "
+"relancez l'opération"
+
+#: src/install.rs:1413
+msgid "updated {} ago"
+msgstr "mis à jour il y a {}"
 
 #: src/install.rs:1420
-msgid "updated {} ago"
-msgstr ""
-
-#: src/install.rs:1427
 msgid ""
 "the following AUR packages are newer than the minimum release age of {}: {}"
 msgstr ""
+"les paquets AUR suivants ont été modifiés il y a moins de {} (âge minimum de "
+"publication) : {}"
 
-#: src/install.rs:1432
+#: src/install.rs:1425
 msgid ""
 "pass --nominimumreleaseage with your operation to override (e.g. paru -Syu --"
 "nominimumreleaseage), or add a package to MinimumReleaseAgeExclude"
 msgstr ""
+"ajoutez --nominimumreleaseage à votre commande pour passer outre (ex. paru "
+"-Syu --nominimumreleaseage), ou ajoutez le paquet à MinimumReleaseAgeExclude"
 
-#: src/install.rs:1453
+#: src/install.rs:1466
 msgid "duplicate packages: {}"
 msgstr "paquets en doublon : {}"
 
-#: src/install.rs:1457
+#: src/install.rs:1470
 msgid "could not find all required packages:"
 msgstr "certains des paquets requis n'ont pas pu être trouvés :"
 
-#: src/install.rs:1469
+#: src/install.rs:1482
 msgid ""
 "\n"
 "    {missing} (wanted by: {stack})"
@@ -1049,126 +1073,139 @@ msgstr ""
 "\n"
 "    {missing} (requis par : {stack})"
 
-#: src/install.rs:1483 src/install.rs:2226
+#: src/install.rs:1496 src/install.rs:2709
 msgid "{}-{} is up to date -- skipping"
-msgstr "{}-{} est à jour -- omission"
+msgstr "{}-{} est à jour -- ignoré"
 
-#: src/install.rs:1491
+#: src/install.rs:1547
 msgid "Calculating conflicts..."
 msgstr "Calcul des conflits..."
 
-#: src/install.rs:1512
+#: src/install.rs:1558
 msgid "Calculating inner conflicts..."
 msgstr "Calcul des conflits internes..."
 
-#: src/install.rs:1524
+#: src/install.rs:1567
 msgid "Inner conflicts found:"
 msgstr "Conflits internes trouvés :"
 
-#: src/install.rs:1546
+#: src/install.rs:1569
 msgid "Conflicts found:"
 msgstr "Conflits trouvés :"
 
-#: src/install.rs:1569
+#: src/install.rs:1576
 msgid "Conflicting packages will have to be confirmed manually"
 msgstr "Les paquets conflictuels doivent être confirmés manuellement"
 
-#: src/install.rs:1573
+#: src/install.rs:1580
 msgid "can not install conflicting packages with --noconfirm"
 msgstr "impossible d'installer les paquets conflictuels avec --noconfirm"
 
-#: src/install.rs:1701
+#: src/install.rs:1837 src/install.rs:1866 src/install.rs:1968
+#: src/install.rs:1988
+msgid "repo {} changed after review; review it again"
+msgstr "le dépôt {} a changé après la relecture ; réexaminez-le"
+
+#: src/install.rs:2102
 msgid "failed to execute file manager: {}"
-msgstr "échec de l’exécution du gestionnaire de fichiers : {}"
+msgstr "échec de l'exécution du gestionnaire de fichiers : {}"
 
-#: src/install.rs:1704
-#, fuzzy
+#: src/install.rs:2105
 msgid "file manager '{}' did not execute successfully"
-msgstr "le gestionnaire de fichiers ne s'est pas exécuté correctement"
+msgstr "le gestionnaire de fichiers '{}' ne s'est pas exécuté correctement"
 
-#: src/install.rs:1722
-msgid "failed to read dir: {}"
-msgstr "échec de la lecture du dossier : {}"
-
-#: src/install.rs:1780
+#: src/install.rs:2151 src/install.rs:2183
 msgid "failed to open: {}"
-msgstr "échec de l'ouverture de : {}"
+msgstr "échec de l'ouverture : {}"
 
-#: src/install.rs:1800
+#: src/install.rs:2172
+msgid "directory: {}"
+msgstr "dossier : {}"
+
+#: src/install.rs:2197 src/install.rs:2239
 msgid "binary file: {}"
 msgstr "fichier binaire : {}"
 
-#: src/install.rs:1822 src/install.rs:1893
+#: src/install.rs:2287 src/install.rs:2377
 msgid "Accept changes?"
-msgstr "Accepter les changements ?"
+msgstr "Accepter les changements ?"
 
-#: src/install.rs:1862
+#: src/install.rs:2336
 msgid "Paging with less. Press 'q' to quit or 'h' for help."
-msgstr ""
-"Afficher avec 'less'. Appuyez sur 'q' pour quitter ou 'h' pour afficher "
-"l'aide."
+msgstr "Affichage avec less. Appuyez sur 'q' pour quitter ou 'h' pour l'aide."
 
-#: src/install.rs:1897
+#: src/install.rs:2374
+msgid "Press 'q' to finish reviewing and continue, 'h' for help"
+msgstr ""
+"Appuyez sur 'q' pour terminer la relecture et continuer, 'h' pour l'aide"
+
+#: src/install.rs:2381
 msgid " nothing new to review"
 msgstr " rien de nouveau à relire"
 
-#: src/install.rs:2174
+#: src/install.rs:2657
 msgid "can't find package name in packagelist: {}"
 msgstr "impossible de trouver le nom du paquet dans la liste des paquets : {}"
 
-#: src/install.rs:2246
+#: src/install.rs:2729
 msgid "Signing packages..."
 msgstr "Signature des paquets..."
 
-#: src/install.rs:2277
+#: src/install.rs:2760
 msgid "{}-{} is up to date -- skipping install"
 msgstr "{}-{} est à jour -- installation ignorée"
 
-#: src/keys.rs:57
+#: src/keys.rs:58
 msgid "keys need to be imported:"
-msgstr "les clés doivent être importées :"
+msgstr "les clés suivantes doivent être importées :"
 
-#: src/keys.rs:62
+#: src/keys.rs:63
 msgid "     {key} wanted by: {base}"
 msgstr "     {key} requis par : {base}"
 
 #: src/news.rs:55
 msgid "No Date "
-msgstr "Pas de date "
+msgstr "Date inconnue "
 
 #: src/news.rs:58
 msgid "No Title"
-msgstr "Pas de titre"
+msgstr "Sans titre"
 
 #: src/news.rs:67
 msgid "no new news"
 msgstr "pas de nouvelles informations"
 
-#: src/pkgbuild.rs:91
+#: src/pkgbuild.rs:100
 msgid "repo {} does not have a URL or Path"
-msgstr "le dépot '{}' n'a pas d'URL ou de chemin"
+msgstr "le dépôt '{}' n'a ni URL ni chemin"
 
-#: src/pkgbuild.rs:153
+#: src/pkgbuild.rs:170
 msgid "repo {} not downloaded (use -Sy --pkgbuilds to download)"
 msgstr ""
-"le dépôt {} n'a pas été téléchargé (utiliser -Sy --\n"
-" pour le télécharger)"
+"le dépôt {} n'a pas été téléchargé (utiliser -Sy --pkgbuilds pour le "
+"télécharger)"
 
-#: src/pkgbuild.rs:200
+#: src/pkgbuild.rs:182 src/pkgbuild.rs:409
+msgid "repo {} has unreviewed changes (use -Sy --pkgbuilds to review)"
+msgstr ""
+"le dépôt {} a des modifications non relues (utiliser -Sy --pkgbuilds pour "
+"les examiner)"
+
+#: src/pkgbuild.rs:269
 msgid "Generating .SRCINFO for {repo}/{dir}..."
 msgstr "Génération du .SRCINFO pour {repo}/{dir}..."
 
-#: src/pkgbuild.rs:278
+#: src/pkgbuild.rs:347
 msgid "failed to parse srcinfo \"{}\""
-msgstr "échec de l'analyse du srcinfo pour '{}'"
+msgstr "échec de l'analyse du .SRCINFO pour '{}'"
 
-#: src/pkgbuild.rs:368
+#: src/pkgbuild.rs:453
 msgid "Downloading PKGBUILD Repos..."
-msgstr "Téléchargement des dépôts PKGBUILDs..."
+msgstr "Téléchargement des dépôts de PKGBUILDs..."
 
-#: src/pkgbuild.rs:422
+#: src/pkgbuild.rs:517
 msgid "failed to parse srcinfo generated by makepkg"
-msgstr "erreur lors de l'analyse du srcinfo généré par makepkg"
+msgstr "erreur lors de l'analyse du .SRCINFO généré par makepkg"
 
 #: src/query.rs:156
 msgid " [ignored]"
@@ -1176,7 +1213,7 @@ msgstr " [ignoré]"
 
 #: src/repo.rs:252
 msgid "failed to get current exe"
-msgstr "échec de la récupération de l’exécutable"
+msgstr "échec de la récupération de l'exécutable"
 
 #: src/repo.rs:297
 msgid "syncing local databases..."
@@ -1200,7 +1237,7 @@ msgstr "Procéder à la suppression ?"
 
 #: src/repo.rs:414
 msgid " [installed: {}]"
-msgstr " [installés : {}]"
+msgstr " [installé : {}]"
 
 #: src/repo.rs:416 src/sync.rs:149
 msgid " [installed]"
@@ -1210,37 +1247,33 @@ msgstr " [installé]"
 msgid "aur search failed"
 msgstr "échec de la recherche dans l'AUR"
 
-#: src/search.rs:291 src/search.rs:344 src/search.rs:416
-#, fuzzy
+#: src/search.rs:296 src/search.rs:357 src/search.rs:433
 msgid "[installed: {}]"
-msgstr " [installés : {}]"
+msgstr "[installé : {}]"
 
-#: src/search.rs:293 src/search.rs:346 src/search.rs:418
-#, fuzzy
+#: src/search.rs:300 src/search.rs:361 src/search.rs:437
 msgid "[installed]"
-msgstr " [installé]"
+msgstr "[installé]"
 
-#: src/search.rs:338
-#, fuzzy
+#: src/search.rs:350
 msgid "[out-of-date: {}]"
-msgstr "[Pas à jour : {}]"
+msgstr "[obsolète : {}]"
 
-#: src/search.rs:353
-#, fuzzy
+#: src/search.rs:368
 msgid "[orphaned]"
-msgstr "[Orphelin]"
+msgstr "[orphelin]"
 
-#: src/search.rs:497
+#: src/search.rs:523
 msgid "no packages match search"
 msgstr "aucun paquet ne correspond à la recherche"
 
-#: src/search.rs:535
+#: src/search.rs:561
 msgid "Packages to install (eg: 1 2 3, 1-3):"
 msgstr "Paquets à installer (ex : 1 2 3, 1-3) :"
 
-#: src/search.rs:537
+#: src/search.rs:563
 msgid "Select packages (eg: 1 2 3, 1-3):"
-msgstr "Paquets à sélectionner (ex : 1 2 3, 1-3) :"
+msgstr "Sélectionner les paquets (ex : 1 2 3, 1-3) :"
 
 #: src/stats.rs:90
 msgid "Total installed packages: {}"
@@ -1276,45 +1309,59 @@ msgstr "Recherche des mises à jour pour les paquets de l'AUR..."
 
 #: src/upgrade.rs:164
 msgid "Looking for devel upgrades..."
-msgstr "Recherche de mises à jour pour les paquets devel..."
+msgstr "Recherche des mises à jour des paquets de développement..."
 
-#: src/upgrade.rs:192 src/upgrade.rs:205
+#: src/upgrade.rs:192 src/upgrade.rs:205 src/upgrade.rs:223 src/upgrade.rs:238
 msgid "warning:"
 msgstr "avertissement :"
 
-#: src/upgrade.rs:194 src/upgrade.rs:207
+#: src/upgrade.rs:194 src/upgrade.rs:207 src/upgrade.rs:240
 msgid "{pkg}: ignoring package upgrade ({old} => {new})"
 msgstr "{pkg} : mise à jour du paquet ignorée ({old} => {new})"
 
-#: src/upgrade.rs:399
+#: src/upgrade.rs:224
+msgid "{}: skipping devel update check (ignored)"
+msgstr ""
+"{} : vérification des mises à jour de développement non effectuée (paquet "
+"ignoré)"
+
+#: src/upgrade.rs:427
 msgid "Packages to exclude (eg: 1 2 3, 1-3):"
 msgstr "Paquets à exclure (ex : 1 2 3, 1-3) :"
 
-#: src/util.rs:141
+#: src/util.rs:95
+msgid "{repo}/{pkg} provides {target}"
+msgstr "{repo}/{pkg} fournit {target}"
+
+#: src/util.rs:103
+msgid "Install {repo}/{pkg}?"
+msgstr "Installer {repo}/{pkg} ?"
+
+#: src/util.rs:176
 msgid "[Y/n]:"
-msgstr "[O/n]"
+msgstr "[O/n] :"
 
-#: src/util.rs:143
+#: src/util.rs:178
 msgid "[y/N]:"
-msgstr "[o/N]"
+msgstr "[o/N] :"
 
-#: src/util.rs:161
+#: src/util.rs:196
 msgid "y"
 msgstr "o"
 
-#: src/util.rs:161
+#: src/util.rs:196
 msgid "yes"
 msgstr "oui"
 
-#: src/util.rs:318
+#: src/util.rs:353
 msgid "Enter a number (default=1): "
 msgstr "Entrez un nombre (défaut=1) : "
 
-#: src/util.rs:333
+#: src/util.rs:368
 msgid "invalid number: {}"
 msgstr "nombre invalide : {}"
 
-#: src/util.rs:343
+#: src/util.rs:378
 msgid "invalid value: {n} is not between 1 and {max}"
 msgstr "valeur invalide : {n} n'est pas compris entre 1 et {max}"
 
@@ -1334,11 +1381,14 @@ msgstr ""
 
 #: src/lib.rs:224
 msgid "can not use chroot builds: devtools is not installed"
-msgstr "impossible d'utiliser chroot : devtools n'est pas installé"
+msgstr "impossible de compiler dans un chroot : devtools n'est pas installé"
 
 #: src/lib.rs:331
 msgid "no operation specified (use -h for help)"
-msgstr "aucune cible spécifiée (utiliser -h pour l'aide)"
+msgstr "aucune opération spécifiée (utiliser -h pour l'aide)"
+
+#~ msgid "failed to read dir: {}"
+#~ msgstr "échec de la lecture du dossier : {}"
 
 #~ msgid "[Installed: {}]"
 #~ msgstr "[Installé(s) : {}]"
