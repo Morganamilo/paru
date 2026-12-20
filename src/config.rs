@@ -1371,7 +1371,7 @@ then initialise it with:
                 self.root_chroot_pkgs
                     .extend(value?.split_whitespace().map(|s| s.to_string()));
             }
-            "AurUrl" => self.aur_url = value?.parse()?,
+            "AurUrl" => self.aur_url = normalize_aur_url(Url::parse(&value?)?),
             "AurRpcUrl" => self.aur_rpc_url = Some(value?.parse()?),
             "BuildDir" | "CloneDir" => self.build_dir = PathBuf::from(value?),
             "Redownload" => self.redownload = ConfigEnum::from_str(key, value?.as_str())?,
@@ -1504,6 +1504,15 @@ fn download(filename: &str, event: AnyDownloadEvent, _: &mut ()) {
         }
         _ => (),
     }
+}
+
+/// Make an AUR URL usable as a base for [`Url::join`]: a URL mounted under a
+/// path keeps that path when the path lacks a trailing slash.
+pub fn normalize_aur_url(mut url: Url) -> Url {
+    if !url.cannot_be_a_base() && !url.path().ends_with('/') {
+        url.set_path(&format!("{}/", url.path()));
+    }
+    url
 }
 
 /// Parse a release-age duration: an integer with an optional unit suffix
@@ -1809,6 +1818,19 @@ mod tests {
     use globset::{Glob, GlobSetBuilder};
     use std::fs;
     use std::path::Path;
+
+    #[test]
+    fn aur_url_keeps_a_mounted_path_as_a_directory() -> anyhow::Result<()> {
+        let mut config = Config::default();
+        config.parse_option("AurUrl", Some("https://example.com/aur"))?;
+        assert_eq!(config.aur_url.as_str(), "https://example.com/aur/");
+
+        let mut config = Config::default();
+        config.parse_args(["--aururl", "https://example.com/aur"])?;
+        assert_eq!(config.aur_url.as_str(), "https://example.com/aur/");
+
+        Ok(())
+    }
 
     #[test]
     fn user_config_layers_over_system_config() -> anyhow::Result<()> {

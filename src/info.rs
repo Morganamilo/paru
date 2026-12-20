@@ -1,7 +1,7 @@
 use crate::config::{Colors, Config};
 use crate::download::cache_info_with_warnings;
 use crate::exec;
-use crate::fmt::{date, escape_control, opt, print_indent};
+use crate::fmt::{date, display_aur_url, escape_control, opt, print_indent};
 use crate::util::split_repo_aur_info;
 
 use alpm_utils::Targ;
@@ -231,12 +231,9 @@ pub fn print_aur_info(
         print(&tr!("Version"), &pkg.version);
         print(&tr!("Description"), &opt(&pkg.description));
         print("URL", &opt(&pkg.url));
-        print(
-            "AUR URL",
-            conf.aur_url
-                .join(&format!("packages/{}", pkg.name))?
-                .as_str(),
-        );
+        if let Some(aur_url) = display_aur_url(&conf.aur_url, &format!("packages/{}", pkg.name)) {
+            print("AUR URL", aur_url.as_str());
+        }
         print_list(&tr!("Groups"), &pkg.groups);
         print_list(&tr!("Licenses"), &pkg.license);
         print_list(&tr!("Provides"), &pkg.provides);
@@ -259,10 +256,9 @@ pub fn print_aur_info(
             print(&tr!("ID"), &pkg.id.to_string());
             print(&tr!("Package Base ID"), &pkg.package_base_id.to_string());
             print_list(&tr!("Keywords"), &pkg.keywords);
-            print(
-                &tr!("Snapshot URL"),
-                conf.aur_url.join(&pkg.url_path)?.as_str(),
-            );
+            if let Some(url) = display_aur_url(&conf.aur_url, &pkg.url_path) {
+                print(&tr!("Snapshot URL"), url.as_str());
+            }
         }
 
         println!();
