@@ -1,0 +1,1242 @@
+# Indonesian translation for paru.
+# Copyright (C) 2026 Faturahman Alfareza
+# This file is distributed under the same license as the paru package.
+# Faturahman Alfareza <alfareza.my.id>, 2026.
+#
+msgid ""
+msgstr ""
+"Project-Id-Version: paru 2.2.1\n"
+"Report-Msgid-Bugs-To: https://github.com/Morganamilo/paru\n"
+"POT-Creation-Date: 2026-11-13 22:58+0000\n"
+"PO-Revision-Date: 2026-12-24 18:16+0700\n"
+"Last-Translator: Faturahman Alfareza <alfareza.my.id>\n"
+"Language-Team: Indonesian\n"
+"Language: id\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"Plural-Forms: nplurals=1; plural=0;\n"
+
+#: src/clean.rs:37
+msgid "Do you want to clean ALL AUR packages from cache?"
+msgstr "Bersihkan SEMUA paket AUR dari cache?"
+
+#: src/clean.rs:39
+msgid "Do you want to clean all other AUR packages from cache?"
+msgstr "Bersihkan semua paket AUR lainnya dari cache?"
+
+#: src/clean.rs:42
+msgid "Clone Directory: {}"
+msgstr "Direktori Klon: {}"
+
+#: src/clean.rs:48
+msgid "\n"
+"Diff Directory: {}"
+msgstr "\n"
+"Direktori Diff: {}"
+
+#: src/clean.rs:50
+msgid "Do you want to remove all saved diffs?"
+msgstr "Hapus semua diff yang tersimpan?"
+
+#: src/clean.rs:66
+msgid "can't open diff dir: {}"
+msgstr "tidak dapat membuka direktori diff: {}"
+
+#: src/clean.rs:77 src/clean.rs:181
+msgid "could not remove '{}'"
+msgstr "tidak dapat menghapus '{}'"
+
+#: src/clean.rs:96
+msgid "can't open clone dir: {}"
+msgstr "tidak dapat membuka direktori klon: {}"
+
+#: src/clean.rs:142
+msgid "could not parse .SRCINFO for '{}'"
+msgstr "tidak dapat mengurai .SRCINFO untuk '{}'"
+
+#: src/command_line.rs:134
+msgid "option {} expects a value"
+msgstr "opsi {} memerlukan nilai"
+
+#: src/command_line.rs:165 src/command_line.rs:392
+msgid "option {} does not allow a value"
+msgstr "opsi {} tidak menerima nilai"
+
+#: src/command_line.rs:383
+msgid "unknown option --{}"
+msgstr "opsi tidak dikenal --{}"
+
+#: src/command_line.rs:386
+msgid "unknown option -{}"
+msgstr "opsi tidak dikenal -{}"
+
+#: src/completion.rs:33 src/search.rs:179 src/sync.rs:118
+msgid "failed to decode package list"
+msgstr "gagal mendekode daftar paket"
+
+#: src/completion.rs:42
+msgid "failed to open cache file '{}'"
+msgstr "gagal membuka berkas cache '{}'"
+
+#: src/completion.rs:90
+msgid "could not update aur cache"
+msgstr "tidak dapat memperbarui cache AUR"
+
+#: src/config.rs:179
+msgid "invalid value '{val}' for key '{key}', expected: {exp}"
+msgstr "nilai '{val}' tidak valid untuk key '{key}', diharapkan: {exp}"
+
+#: src/config.rs:347
+msgid "unknown mode {}"
+msgstr "mode tidak dikenal {}"
+
+#: src/config.rs:582
+msgid "section can not be called {}"
+msgstr "bagian tidak boleh bernama {}"
+
+#: src/config.rs:616
+msgid "failed to find cache directory"
+msgstr "gagal menemukan direktori cache"
+
+#: src/config.rs:619
+msgid "failed to find config directory"
+msgstr "gagal menemukan direktori konfigurasi"
+
+#: src/config.rs:623
+msgid "failed to find state directory"
+msgstr "gagal menemukan direktori state"
+
+#: src/config.rs:669
+msgid "config file '{}' does not exist"
+msgstr "berkas konfigurasi '{}' tidak ada"
+
+#: src/config.rs:718
+msgid "only one operation may be used at a time"
+msgstr "hanya satu operasi yang dapat digunakan sekaligus"
+
+#: src/config.rs:833
+msgid "no local repo named {}"
+msgstr "tidak ada repo lokal bernama {}"
+
+#: src/config.rs:859
+msgid "can not find local repo '{}' in pacman.conf"
+msgstr "tidak dapat menemukan repo lokal '{}' di pacman.conf"
+
+#: src/config.rs:901
+msgid "failed to initialize alpm: root={} dbpath={}"
+msgstr "gagal menginisialisasi alpm: root={} dbpath={}"
+
+#: src/config.rs:976 src/config.rs:1138
+msgid "value can not be empty for key '{}'"
+msgstr "nilai tidak boleh kosong untuk key '{}'"
+
+#: src/config.rs:992
+msgid "key '{}' does not belong to a section"
+msgstr "key '{}' tidak berada dalam bagian mana pun"
+
+#: src/config.rs:1006 src/config.rs:1023 src/config.rs:1025 src/config.rs:1039
+msgid "key can not be empty"
+msgstr "key tidak boleh kosong"
+
+#: src/config.rs:1016
+msgid "error: unknown option '{}' in repo"
+msgstr "kesalahan: opsi '{}' tidak dikenal di repo"
+
+#: src/config.rs:1026
+msgid "key can not contain null bytes"
+msgstr "key tidak boleh berisi byte null"
+
+#: src/config.rs:1029
+msgid "value can not contain null bytes"
+msgstr "nilai tidak boleh berisi byte null"
+
+#: src/config.rs:1064
+msgid "error: unknown option '{}' in section [bin]"
+msgstr "kesalahan: opsi '{}' tidak dikenal di bagian [bin]"
+
+#: src/config.rs:1192
+msgid "error: unknown option '{}' in section [options]"
+msgstr "kesalahan: opsi '{}' tidak dikenal di bagian [options]"
+
+#: src/config.rs:1197
+msgid "option '{}' does not take a value"
+msgstr "opsi '{}' tidak menerima nilai"
+
+#: src/config.rs:1229 src/resolver.rs:133
+msgid "There are {n} providers available for {pkg}:"
+msgstr "Tersedia {n} penyedia untuk {pkg}:"
+
+#: src/config.rs:1243 src/info.rs:90 src/info.rs:195 src/info.rs:229 src/resolver.rs:99 src/resolver.rs:141
+msgid "Repository"
+msgstr "Repositori"
+
+#: src/config.rs:1269
+msgid "  failed to sync {}"
+msgstr "  gagal menyinkronkan {}"
+
+#: src/config.rs:1286 src/config.rs:1292
+msgid "invalid release age '{}'"
+msgstr "usia rilis '{}' tidak valid"
+
+#: src/config.rs:1297
+msgid "release age '{}' is too large"
+msgstr "usia rilis '{}' terlalu besar"
+
+#: src/devel.rs:141 src/download.rs:207
+msgid "Querying AUR..."
+msgstr "Mengueri AUR..."
+
+#: src/devel.rs:170 src/install.rs:198
+msgid "failed to parse srcinfo for '{}'"
+msgstr "gagal mengurai srcinfo untuk '{}'"
+
+#: src/devel.rs:186
+msgid "Looking for devel repos..."
+msgstr "Mencari repo devel..."
+
+#: src/devel.rs:195
+msgid "failed to save devel info"
+msgstr "gagal menyimpan info devel"
+
+#: src/devel.rs:203
+msgid "failed to create state directory: {}"
+msgstr "gagal membuat direktori state: {}"
+
+#: src/devel.rs:218
+msgid "failed to create temporary file: {}"
+msgstr "gagal membuat berkas sementara: {}"
+
+#: src/devel.rs:223
+msgid "failed to write to temporary file: {}"
+msgstr "gagal menulis ke berkas sementara: {}"
+
+#: src/devel.rs:229
+msgid "failed to rename '{temp}' to '{devel_toml}'"
+msgstr "gagal mengganti nama '{temp}' menjadi '{devel_toml}'"
+
+#: src/devel.rs:494
+msgid "package does not have an update"
+msgstr "paket tidak memiliki pembaruan"
+
+#: src/devel.rs:540
+msgid "failed to lookup: {}"
+msgstr "gagal mencari: {}"
+
+#: src/devel.rs:568
+msgid "invalid toml: {}"
+msgstr "toml tidak valid: {}"
+
+#: src/download.rs:100
+msgid "packages not in the AUR: "
+msgstr "paket tidak ada di AUR: "
+
+#: src/download.rs:111
+msgid "marked out of date: "
+msgstr "ditandai kedaluwarsa: "
+
+#: src/download.rs:122
+msgid "orphans: "
+msgstr "paket yatim: "
+
+#: src/download.rs:260
+msgid "downloading: {pkg}"
+msgstr "mengunduh: {pkg}"
+
+#: src/download.rs:279 src/download.rs:636 src/info.rs:60 src/info.rs:185 src/query.rs:49
+msgid "package '{}' was not found"
+msgstr "paket '{}' tidak ditemukan"
+
+#: src/download.rs:292
+msgid "invalid package base '{}'"
+msgstr "basis paket '{}' tidak valid"
+
+#: src/download.rs:300
+msgid "duplicate PKGBUILD: {}"
+msgstr "PKGBUILD ganda: {}"
+
+#: src/download.rs:322
+msgid "copy destination for '{}' overlaps a source directory"
+msgstr "tujuan salinan untuk '{}' tumpang tindih dengan direktori sumber"
+
+#: src/download.rs:338
+msgid "package '{}' exists but has no PKGBUILD -- skipping"
+msgstr "paket '{}' ada tetapi tidak memiliki PKGBUILD -- melewati"
+
+#: src/download.rs:371
+msgid "Downloading PKGBUILDs..."
+msgstr "Mengunduh PKGBUILD..."
+
+#: src/download.rs:375
+msgid " PKGBUILDs up to date"
+msgstr " PKGBUILD sudah mutakhir"
+
+#: src/exec.rs:68
+msgid "failed to run:"
+msgstr "gagal menjalankan:"
+
+#: src/exec.rs:170
+msgid "Pacman is currently in use, please wait..."
+msgstr "Pacman sedang digunakan, harap tunggu..."
+
+#: src/fmt.rs:25 src/info.rs:280 src/search.rs:306 src/search.rs:371
+msgid "None"
+msgstr "Tidak ada"
+
+#: src/fmt.rs:292
+msgid "Repo"
+msgstr "Repo"
+
+#: src/fmt.rs:299
+msgid "Repo Make"
+msgstr "Repo Make"
+
+#: src/fmt.rs:319
+msgid "Pkgbuilds Make"
+msgstr "Pkgbuilds Make"
+
+#: src/fmt.rs:321
+msgid "Aur Make"
+msgstr "Aur Make"
+
+#: src/fmt.rs:363
+msgid "Repo ({})"
+msgstr "Repo ({})"
+
+#: src/fmt.rs:371
+msgid "Old Version"
+msgstr "Versi Lama"
+
+#: src/fmt.rs:372
+msgid "New Version"
+msgstr "Versi Baru"
+
+#: src/fmt.rs:373
+msgid "Make Only"
+msgstr "Hanya Make"
+
+#: src/fmt.rs:374
+msgid "Yes"
+msgstr "Ya"
+
+#: src/fmt.rs:375 src/info.rs:226
+msgid "No"
+msgstr "Tidak"
+
+#: src/fmt.rs:464
+msgid "insufficient columns available for table display"
+msgstr "kolom tidak cukup untuk menampilkan tabel"
+
+#: src/help.rs:4
+msgid "Usage:"
+msgstr "Penggunaan:"
+
+#: src/help.rs:5
+msgid "    paru"
+msgstr "    paru"
+
+#: src/help.rs:6
+msgid "    paru <operation> [...]"
+msgstr "    paru <operasi> [...]"
+
+#: src/help.rs:7
+msgid "    paru <package(s)>"
+msgstr "    paru <paket>"
+
+#: src/help.rs:9
+msgid "Pacman operations:"
+msgstr "Operasi pacman:"
+
+#: src/help.rs:10
+msgid "    paru {-h --help}"
+msgstr "    paru {-h --help}"
+
+#: src/help.rs:11
+msgid "    paru {-V --version}"
+msgstr "    paru {-V --version}"
+
+#: src/help.rs:12
+msgid "    paru {-D --database}    <options> <package(s)>"
+msgstr "    paru {-D --database}    <opsi> <paket>"
+
+#: src/help.rs:13
+msgid "    paru {-F --files}       [options] [package(s)]"
+msgstr "    paru {-F --files}       [opsi] [paket]"
+
+#: src/help.rs:14
+msgid "    paru {-Q --query}       [options] [package(s)]"
+msgstr "    paru {-Q --query}       [opsi] [paket]"
+
+#: src/help.rs:15
+msgid "    paru {-R --remove}      [options] <package(s)>"
+msgstr "    paru {-R --remove}      [opsi] <paket>"
+
+#: src/help.rs:16
+msgid "    paru {-S --sync}        [options] [package(s)]"
+msgstr "    paru {-S --sync}        [opsi] [paket]"
+
+#: src/help.rs:17
+msgid "    paru {-T --deptest}     [options] [package(s)]"
+msgstr "    paru {-T --deptest}     [opsi] [paket]"
+
+#: src/help.rs:18
+msgid "    paru {-U --upgrade}     [options] [file(s)]"
+msgstr "    paru {-U --upgrade}     [opsi] [berkas]"
+
+#: src/help.rs:20
+msgid "New operations:"
+msgstr "Operasi baru:"
+
+#: src/help.rs:21
+msgid "    paru {-P --show}        [options]"
+msgstr "    paru {-P --show}        [opsi]"
+
+#: src/help.rs:22
+msgid "    paru {-G --getpkgbuild} [package(s)]"
+msgstr "    paru {-G --getpkgbuild} [paket]"
+
+#: src/help.rs:23
+msgid "    paru {-B --build}       [dir(s)]"
+msgstr "    paru {-B --build}       [direktori]"
+
+#: src/help.rs:25
+msgid "If no arguments are provided 'paru -Syu' will be performed"
+msgstr "Jika tidak ada argumen yang diberikan, 'paru -Syu' akan dijalankan"
+
+#: src/help.rs:27
+msgid "Options without operation:"
+msgstr "Opsi tanpa operasi:"
+
+#: src/help.rs:28
+msgid "    -c --clean            Remove unneeded dependencies"
+msgstr "    -c --clean            Hapus dependensi yang tidak diperlukan"
+
+#: src/help.rs:29
+msgid "       --gendb            Generates development package DB used for updating"
+msgstr "       --gendb            Buat basis data paket devel untuk pembaruan"
+
+#: src/help.rs:31
+msgid "New options:"
+msgstr "Opsi baru:"
+
+#: src/help.rs:32
+msgid "       --repo              Assume targets are from the repositories"
+msgstr "       --repo              Asumsikan target berasal dari repositori"
+
+#: src/help.rs:33
+msgid "       --pkgbuilds         Assume targets are from pkgbuild repositories"
+msgstr "       --pkgbuilds         Asumsikan target berasal dari repositori PKGBUILD"
+
+#: src/help.rs:34
+msgid "    -a --aur               Assume targets are from the AUR"
+msgstr "    -a --aur               Asumsikan target berasal dari AUR"
+
+#: src/help.rs:35
+msgid "    --mode      <mode>     Sets where paru looks for targets"
+msgstr "    --mode      <mode>     Atur tempat paru mencari target"
+
+#: src/help.rs:37
+msgid "    --interactive          Enable interactive package selection for -S, -R, -Ss and -Qs"
+msgstr "    --interactive          Aktifkan pemilihan paket interaktif untuk -S, -R, -Ss, dan -Qs"
+
+#: src/help.rs:39
+msgid "    --aururl    <url>      Set an alternative AUR URL"
+msgstr "    --aururl    <url>      Atur URL AUR alternatif"
+
+#: src/help.rs:40
+msgid "    --aurrpcur  <url>      Set an alternative URL for the AUR /rpc endpoint"
+msgstr "    --aurrpcur  <url>      Atur URL alternatif untuk endpoint /rpc AUR"
+
+#: src/help.rs:41
+msgid "    --clonedir  <dir>      Directory used to download and run PKGBUILDs"
+msgstr "    --clonedir  <dir>      Direktori untuk mengunduh dan menjalankan PKGBUILD"
+
+#: src/help.rs:43
+msgid "    --makepkg   <file>     makepkg command to use"
+msgstr "    --makepkg   <file>     Perintah makepkg yang digunakan"
+
+#: src/help.rs:44
+msgid "    --mflags    <flags>    Pass arguments to makepkg"
+msgstr "    --mflags    <flags>    Teruskan argumen ke makepkg"
+
+#: src/help.rs:45
+msgid "    --pacman    <file>     pacman command to use"
+msgstr "    --pacman    <file>     Perintah pacman yang digunakan"
+
+#: src/help.rs:46
+msgid "    --git       <file>     git command to use"
+msgstr "    --git       <file>     Perintah git yang digunakan"
+
+#: src/help.rs:47
+msgid "    --gitflags  <flags>    Pass arguments to git"
+msgstr "    --gitflags  <flags>    Teruskan argumen ke git"
+
+#: src/help.rs:48
+msgid "    --sudo      <file>     sudo command to use"
+msgstr "    --sudo      <file>     Perintah sudo yang digunakan"
+
+#: src/help.rs:49
+msgid "    --sudoflags <flags>    Pass arguments to sudo"
+msgstr "    --sudoflags <flags>    Teruskan argumen ke sudo"
+
+#: src/help.rs:50
+msgid "    --pkgctl    <file>     pkgctl command to use"
+msgstr "    --pkgctl    <file>     Perintah pkgctl yang digunakan"
+
+#: src/help.rs:51
+msgid "    --bat       <file>     bat command to use"
+msgstr "    --bat       <file>     Perintah bat yang digunakan"
+
+#: src/help.rs:52
+msgid "    --batflags  <flags>    Pass arguments to bat"
+msgstr "    --batflags  <flags>    Teruskan argumen ke bat"
+
+#: src/help.rs:53
+msgid "    --gpg       <file>     gpg command to use"
+msgstr "    --gpg       <file>     Perintah gpg yang digunakan"
+
+#: src/help.rs:54
+msgid "    --gpgflags  <flags>    Pass arguments to gpg"
+msgstr "    --gpgflags  <flags>    Teruskan argumen ke gpg"
+
+#: src/help.rs:55
+msgid "    --fm        <file>     File manager to use for PKGBUILD review"
+msgstr "    --fm        <file>     Manajer berkas untuk meninjau PKGBUILD"
+
+#: src/help.rs:56
+msgid "    --fmflags   <flags>    Pass arguments to file manager"
+msgstr "    --fmflags   <flags>    Teruskan argumen ke manajer berkas"
+
+#: src/help.rs:58
+msgid "    --completioninterval   <n> Time in days to refresh completion cache"
+msgstr "    --completioninterval   <n> Lama waktu dalam hari untuk menyegarkan cache pelengkapan"
+
+#: src/help.rs:59
+msgid "    --sortby    <field>    Sort AUR results by a specific field during search"
+msgstr "    --sortby    <field>    Urutkan hasil AUR berdasarkan kolom tertentu saat pencarian"
+
+#: src/help.rs:60
+msgid "    --searchby  <field>    Search for packages using a specified field"
+msgstr "    --searchby  <field>    Cari paket menggunakan kolom tertentu"
+
+#: src/help.rs:61
+msgid "    --limit     <limit>    Limits the number of items returned in a search"
+msgstr "    --limit     <limit>    Batasi jumlah item yang dikembalikan dalam pencarian"
+
+#: src/help.rs:62
+msgid "    -x --regex             Enable regex for aur search"
+msgstr "    -x --regex             Aktifkan regex untuk pencarian AUR"
+
+#: src/help.rs:64
+msgid "    --skipreview           Skip the review process"
+msgstr "    --skipreview           Lewati proses peninjauan"
+
+#: src/help.rs:65
+msgid "    --review               Don't skip the review process"
+msgstr "    --review               Jangan lewati proses peninjauan"
+
+#: src/help.rs:66
+msgid "    --[no]upgrademenu      Show interactive menu to skip upgrades"
+msgstr "    --[no]upgrademenu      Tampilkan menu interaktif untuk melewati pemutakhiran"
+
+#: src/help.rs:67
+msgid "    --[no]removemake       Remove makedepends after install"
+msgstr "    --[no]removemake       Hapus makedepends setelah dipasang"
+
+#: src/help.rs:68
+msgid "    --[no]cleanafter       Remove package sources after install"
+msgstr "    --[no]cleanafter       Hapus sumber paket setelah dipasang"
+
+#: src/help.rs:69
+msgid "    --[no]rebuild          Always build target packages"
+msgstr "    --[no]rebuild          Selalu bangun paket target"
+
+#: src/help.rs:70
+msgid "    --[no]redownload       Always download PKGBUILDs of targets"
+msgstr "    --[no]redownload       Selalu unduh PKGBUILD dari target"
+
+#: src/help.rs:72
+msgid "    --[no]pgpfetch         Prompt to import PGP keys from PKGBUILDs"
+msgstr "    --[no]pgpfetch         Tanyakan untuk mengimpor kunci PGP dari PKGBUILD"
+
+#: src/help.rs:73
+msgid "    --[no]useask           Automatically resolve conflicts using pacman's ask flag"
+msgstr "    --[no]useask           Selesaikan konflik otomatis menggunakan flag ask pacman"
+
+#: src/help.rs:74
+msgid "    --[no]savechanges      Commit changes to pkgbuilds made during review"
+msgstr "    --[no]savechanges      Commit perubahan PKGBUILD yang dibuat saat peninjauan"
+
+#: src/help.rs:75
+msgid "    --[no]newsonupgrade    Print new news during sysupgrade"
+msgstr "    --[no]newsonupgrade    Tampilkan berita baru saat pemutakhiran sistem"
+
+#: src/help.rs:76
+msgid "    --[no]combinedupgrade  Refresh then perform the repo and AUR upgrade together"
+msgstr "    --[no]combinedupgrade  Segarkan lalu jalankan pemutakhiran repo dan AUR bersamaan"
+
+#: src/help.rs:77
+msgid "    --[no]batchinstall     Build multiple AUR packages then install them together"
+msgstr "    --[no]batchinstall     Bangun beberapa paket AUR lalu pasang bersamaan"
+
+#: src/help.rs:78
+msgid "    --[no]provides         Look for matching providers when searching for packages"
+msgstr "    --[no]provides         Cari penyedia yang cocok saat mencari paket"
+
+#: src/help.rs:79
+msgid "    --[no]devel            Check development packages during sysupgrade"
+msgstr "    --[no]devel            Periksa paket devel saat pemutakhiran sistem"
+
+#: src/help.rs:80
+msgid "    --[no]installdebug     Also install debug packages when a package provides them"
+msgstr "    --[no]installdebug     Pasang juga paket debug jika disediakan oleh paket"
+
+#: src/help.rs:81
+msgid "    --[no]sudoloop         Loop sudo calls in the background to avoid timeout"
+msgstr "    --[no]sudoloop         Ulangi panggilan sudo di latar belakang untuk menghindari batas waktu"
+
+#: src/help.rs:82
+msgid "    --[no]chroot           Build packages in a chroot"
+msgstr "    --[no]chroot           Bangun paket di dalam chroot"
+
+#: src/help.rs:83
+msgid "    --[no]failfast         Exit as soon as building an AUR package fails"
+msgstr "    --[no]failfast         Keluar segera jika pembangunan paket AUR gagal"
+
+#: src/help.rs:84
+msgid "    --[no]keepsrc          Keep src/ and pkg/ dirs after building packages"
+msgstr "    --[no]keepsrc          Simpan direktori src/ dan pkg/ setelah membangun paket"
+
+#: src/help.rs:85
+msgid "    --[no]sign             Sign packages with gpg"
+msgstr "    --[no]sign             Tandatangani paket dengan gpg"
+
+#: src/help.rs:86
+msgid "    --[no]signdb           Sign databases with gpg"
+msgstr "    --[no]signdb           Tandatangani basis data dengan gpg"
+
+#: src/help.rs:87
+msgid "    --[no]localrepo        Build packages into a local repo"
+msgstr "    --[no]localrepo        Bangun paket ke dalam repo lokal"
+
+#: src/help.rs:88
+msgid "    --nocheck              Don't resolve checkdepends or run the check function"
+msgstr "    --nocheck              Jangan selesaikan checkdepends atau jalankan fungsi check"
+
+#: src/help.rs:90
+msgid "    --rootchrootpkgs       Packages to install in the root chroot (default: base-devel)"
+msgstr "    --rootchrootpkgs       Paket untuk dipasang di root chroot (bawaan: base-devel)"
+
+#: src/help.rs:92
+msgid "    --develsuffixes        Suffixes used to decide if a package is a devel package"
+msgstr "    --develsuffixes        Akhiran untuk menentukan apakah suatu paket termasuk paket devel"
+
+#: src/help.rs:93
+msgid "    --ignoredevel          Ignore devel upgrades for specified packages"
+msgstr "    --ignoredevel          Abaikan pemutakhiran devel untuk paket tertentu"
+
+#: src/help.rs:94
+msgid "    --minimumreleaseage <duration>  Minimum age of AUR package changes"
+msgstr "    --minimumreleaseage <duration>  Usia minimum perubahan paket AUR"
+
+#: src/help.rs:95
+msgid "    --nominimumreleaseage          Disable the minimum release age check"
+msgstr "    --nominimumreleaseage          Nonaktifkan pemeriksaan usia rilis minimum"
+
+#: src/help.rs:96
+msgid "    --minimumreleaseageexclude <packages>  Exempt packages from the age check"
+msgstr "    --minimumreleaseageexclude <packages>  Kecualikan paket dari pemeriksaan usia"
+
+#: src/help.rs:97
+msgid "    --bottomup             Shows AUR's packages first and then repository's"
+msgstr "    --bottomup             Tampilkan paket AUR lebih dulu lalu repositori"
+
+#: src/help.rs:98
+msgid "    --topdown              Shows repository's packages first and then AUR's"
+msgstr "    --topdown              Tampilkan paket repositori lebih dulu lalu AUR"
+
+#: src/help.rs:99
+msgid "    --auto                 Use bottom-up ordering for menus, top-down otherwise"
+msgstr "    --auto                 Gunakan urutan bottom-up untuk menu, top-down untuk lainnya"
+
+#: src/help.rs:101
+msgid "show specific options:"
+msgstr "Opsi khusus show:"
+
+#: src/help.rs:102
+msgid "    -c --complete         Used for completions"
+msgstr "    -c --complete         Digunakan untuk pelengkapan otomatis"
+
+#: src/help.rs:103
+msgid "    -s --stats            Display system package statistics"
+msgstr "    -s --stats            Tampilkan statistik paket sistem"
+
+#: src/help.rs:104
+msgid "    -w --news             Print arch news"
+msgstr "    -w --news             Cetak berita Arch"
+
+#: src/help.rs:106
+msgid "getpkgbuild specific options:"
+msgstr "Opsi khusus getpkgbuild:"
+
+#: src/help.rs:107
+msgid "    -p --print            Print pkgbuild to stdout"
+msgstr "    -p --print            Cetak PKGBUILD ke stdout"
+
+#: src/help.rs:108
+msgid "    -c --comments         Print AUR comments for pkgbuild"
+msgstr "    -c --comments         Cetak komentar AUR untuk PKGBUILD"
+
+#: src/help.rs:109
+msgid "    -s --ssh              Clone package using SSH"
+msgstr "    -s --ssh              Klon paket menggunakan SSH"
+
+#: src/help.rs:111
+msgid "Build specific options:"
+msgstr "Opsi khusus build:"
+
+#: src/help.rs:112
+msgid "    -i --install          Install package as well as building"
+msgstr "    -i --install          Pasang paket sekaligus membangunnya"
+
+#: src/info.rs:91 src/info.rs:196 src/info.rs:230
+msgid "Name"
+msgstr "Nama"
+
+#: src/info.rs:92 src/info.rs:197 src/info.rs:231
+msgid "Version"
+msgstr "Versi"
+
+#: src/info.rs:93 src/info.rs:198 src/info.rs:232
+msgid "Description"
+msgstr "Deskripsi"
+
+#: src/info.rs:94 src/info.rs:200 src/info.rs:240
+msgid "Groups"
+msgstr "Grup"
+
+#: src/info.rs:95 src/info.rs:201 src/info.rs:241
+msgid "Licenses"
+msgstr "Lisensi"
+
+#: src/info.rs:96 src/info.rs:202 src/info.rs:242
+msgid "Provides"
+msgstr "Menyediakan"
+
+#: src/info.rs:97 src/info.rs:203 src/info.rs:243
+msgid "Depends On"
+msgstr "Bergantung Pada"
+
+#: src/info.rs:98 src/info.rs:204 src/info.rs:244
+msgid "Make Deps"
+msgstr "Dependensi Build"
+
+#: src/info.rs:99 src/info.rs:205 src/info.rs:245
+msgid "Check Deps"
+msgstr "Dependensi Pemeriksaan"
+
+#: src/info.rs:100 src/info.rs:206 src/info.rs:246
+msgid "Optional Deps"
+msgstr "Dependensi Opsional"
+
+#: src/info.rs:101 src/info.rs:207 src/info.rs:247
+msgid "Conflicts With"
+msgstr "Konflik Dengan"
+
+#: src/info.rs:102 src/info.rs:248
+msgid "Maintainer"
+msgstr "Pengelola"
+
+#: src/info.rs:103 src/info.rs:249
+msgid "Votes"
+msgstr "Suara"
+
+#: src/info.rs:104 src/info.rs:250
+msgid "Popularity"
+msgstr "Popularitas"
+
+#: src/info.rs:105 src/info.rs:251
+msgid "First Submitted"
+msgstr "Pertama Dikirim"
+
+#: src/info.rs:106 src/info.rs:252
+msgid "Last Modified"
+msgstr "Terakhir Diubah"
+
+#: src/info.rs:107 src/info.rs:254
+msgid "Out Of Date"
+msgstr "Kedaluwarsa"
+
+#: src/info.rs:108 src/info.rs:259
+msgid "ID"
+msgstr "ID"
+
+#: src/info.rs:109 src/info.rs:260
+msgid "Package Base ID"
+msgstr "ID Paket Dasar"
+
+#: src/info.rs:110 src/info.rs:261
+msgid "Keywords"
+msgstr "Kata Kunci"
+
+#: src/info.rs:111 src/info.rs:263
+msgid "Snapshot URL"
+msgstr "URL Snapshot"
+
+#: src/info.rs:112 src/info.rs:208
+msgid "Path"
+msgstr "Jalur"
+
+#: src/install.rs:166 src/query.rs:48 src/lib.rs:101
+msgid "error:"
+msgstr "kesalahan:"
+
+#: src/install.rs:167
+msgid "could not get news"
+msgstr "tidak dapat mengambil berita"
+
+#: src/install.rs:172 src/install.rs:1123
+msgid "Proceed with installation?"
+msgstr "Lanjutkan pemasangan?"
+
+#: src/install.rs:202
+msgid "could not find .SRCINFO for '{}'"
+msgstr "tidak dapat menemukan .SRCINFO untuk '{}'"
+
+#: src/install.rs:352
+msgid "could not find package '{pkg}' in package list for '{base}'"
+msgstr "tidak dapat menemukan paket '{pkg}' di daftar paket untuk '{base}'"
+
+#: src/install.rs:440
+msgid "packages failed to build: {}"
+msgstr "paket gagal dibangun: {}"
+
+#: src/install.rs:508
+msgid "adding {} to the install list"
+msgstr "menambahkan {} ke daftar pasang"
+
+#: src/install.rs:538 src/install.rs:553
+msgid "failed to download sources for '{}'"
+msgstr "gagal mengunduh sumber untuk '{}'"
+
+#: src/install.rs:562 src/install.rs:588 src/install.rs:596
+msgid "failed to build '{}'"
+msgstr "gagal membangun '{}'"
+
+#: src/install.rs:565 src/install.rs:773
+msgid "{}: parsing pkg list..."
+msgstr "{}: mengurai daftar paket..."
+
+#: src/install.rs:569
+msgid "package list does not match srcinfo"
+msgstr "daftar paket tidak cocok dengan srcinfo"
+
+#: src/install.rs:587
+msgid "package list contains different output directories"
+msgstr "daftar paket berisi direktori keluaran yang berbeda"
+
+#: src/install.rs:603
+msgid "{}-{} is up to date -- skipping build"
+msgstr "{}-{} sudah mutakhir -- melewati build"
+
+#: src/install.rs:764
+msgid "can't build {base}, deps not satisfied: {deps}"
+msgstr "tidak dapat membangun {base}, dependensi tidak terpenuhi: {deps}"
+
+#: src/install.rs:829
+msgid "fetching devel info..."
+msgstr "mengambil info devel..."
+
+#: src/install.rs:894 src/lib.rs:258
+msgid "no targets specified (use -h for help)"
+msgstr "tidak ada target yang ditentukan (gunakan -h untuk bantuan)"
+
+#: src/install.rs:1003 src/install.rs:1093 src/search.rs:482 src/search.rs:508 src/lib.rs:322
+msgid " there is nothing to do"
+msgstr " tidak ada yang perlu dilakukan"
+
+#: src/install.rs:1011
+msgid "Resolving dependencies..."
+msgstr "Menyelesaikan dependensi..."
+
+#: src/install.rs:1072
+msgid "can't install AUR package as root"
+msgstr "tidak dapat memasang paket AUR sebagai root"
+
+#: src/install.rs:1075
+msgid "--downloadonly can't be used for AUR packages"
+msgstr "--downloadonly tidak dapat digunakan untuk paket AUR"
+
+#: src/install.rs:1109
+msgid "Remove make dependencies after install?"
+msgstr "Hapus dependensi build setelah pemasangan?"
+
+#: src/install.rs:1120
+msgid "Proceed to review?"
+msgstr "Lanjutkan ke peninjauan?"
+
+#: src/install.rs:1175
+msgid "no architecture"
+msgstr "tidak ada arsitektur"
+
+#: src/install.rs:1189
+msgid "The following packages are not compatible with your architecture:"
+msgstr "Paket berikut tidak kompatibel dengan arsitektur Anda:"
+
+#: src/install.rs:1203
+msgid "Would you like to try build them anyway?"
+msgstr "Tetap coba bangun paket tersebut?"
+
+#: src/install.rs:1336
+msgid "{n} day"
+msgid_plural "{n} days"
+msgstr[0] "{n} hari"
+
+#: src/install.rs:1339
+msgid "{n} hour"
+msgid_plural "{n} hours"
+msgstr[0] "{n} jam"
+
+#: src/install.rs:1342
+msgid "{n} minute"
+msgid_plural "{n} minutes"
+msgstr[0] "{n} menit"
+
+#: src/install.rs:1344
+msgid "{n} second"
+msgid_plural "{n} seconds"
+msgstr[0] "{n} detik"
+
+#: src/install.rs:1379
+msgid "AUR package '{}' changed while downloading PKGBUILDs; retry the operation"
+msgstr "paket AUR '{}' berubah saat mengunduh PKGBUILD; ulangi operasi"
+
+#: src/install.rs:1413
+msgid "updated {} ago"
+msgstr "diperbarui {} lalu"
+
+#: src/install.rs:1420
+msgid "the following AUR packages are newer than the minimum release age of {}: {}"
+msgstr "paket AUR berikut lebih baru dari usia rilis minimum {}: {}"
+
+#: src/install.rs:1425
+msgid "pass --nominimumreleaseage with your operation to override (e.g. paru -Syu --nominimumreleaseage), or add a package to MinimumReleaseAgeExclude"
+msgstr "sertakan --nominimumreleaseage pada operasi Anda untuk mengesampingkannya (mis. paru -Syu --nominimumreleaseage), atau tambahkan paket ke MinimumReleaseAgeExclude"
+
+#: src/install.rs:1466
+msgid "duplicate packages: {}"
+msgstr "paket duplikat: {}"
+
+#: src/install.rs:1470
+msgid "could not find all required packages:"
+msgstr "tidak dapat menemukan semua paket yang diperlukan:"
+
+#: src/install.rs:1482
+msgid "\n"
+"    {missing} (wanted by: {stack})"
+msgstr "\n"
+"    {missing} (dibutuhkan oleh: {stack})"
+
+#: src/install.rs:1496 src/install.rs:2709
+msgid "{}-{} is up to date -- skipping"
+msgstr "{}-{} sudah mutakhir -- melewati"
+
+#: src/install.rs:1547
+msgid "Calculating conflicts..."
+msgstr "Menghitung konflik..."
+
+#: src/install.rs:1558
+msgid "Calculating inner conflicts..."
+msgstr "Menghitung konflik internal..."
+
+#: src/install.rs:1567
+msgid "Inner conflicts found:"
+msgstr "Konflik internal ditemukan:"
+
+#: src/install.rs:1569
+msgid "Conflicts found:"
+msgstr "Konflik ditemukan:"
+
+#: src/install.rs:1576
+msgid "Conflicting packages will have to be confirmed manually"
+msgstr "Paket yang berkonflik harus dikonfirmasi secara manual"
+
+#: src/install.rs:1580
+msgid "can not install conflicting packages with --noconfirm"
+msgstr "tidak dapat memasang paket yang berkonflik dengan --noconfirm"
+
+#: src/install.rs:1837 src/install.rs:1866 src/install.rs:1968 src/install.rs:1988
+msgid "repo {} changed after review; review it again"
+msgstr "repo {} berubah setelah ditinjau; tinjau kembali"
+
+#: src/install.rs:2102
+msgid "failed to execute file manager: {}"
+msgstr "gagal menjalankan manajer berkas: {}"
+
+#: src/install.rs:2105
+msgid "file manager '{}' did not execute successfully"
+msgstr "manajer berkas '{}' gagal dijalankan"
+
+#: src/install.rs:2151 src/install.rs:2183
+msgid "failed to open: {}"
+msgstr "gagal membuka: {}"
+
+#: src/install.rs:2172
+msgid "directory: {}"
+msgstr "direktori: {}"
+
+#: src/install.rs:2197 src/install.rs:2239
+msgid "binary file: {}"
+msgstr "berkas biner: {}"
+
+#: src/install.rs:2287 src/install.rs:2377
+msgid "Accept changes?"
+msgstr "Terima perubahan?"
+
+#: src/install.rs:2336
+msgid "Paging with less. Press 'q' to quit or 'h' for help."
+msgstr "Menampilkan dengan less. Tekan 'q' untuk keluar atau 'h' untuk bantuan."
+
+#: src/install.rs:2374
+msgid "Press 'q' to finish reviewing and continue, 'h' for help"
+msgstr "Tekan 'q' untuk selesai meninjau dan lanjutkan, 'h' untuk bantuan"
+
+#: src/install.rs:2381
+msgid " nothing new to review"
+msgstr " tidak ada hal baru untuk ditinjau"
+
+#: src/install.rs:2657
+msgid "can't find package name in packagelist: {}"
+msgstr "tidak dapat menemukan nama paket di daftar paket: {}"
+
+#: src/install.rs:2729
+msgid "Signing packages..."
+msgstr "Menandatangani paket..."
+
+#: src/install.rs:2760
+msgid "{}-{} is up to date -- skipping install"
+msgstr "{}-{} sudah mutakhir -- melewati pemasangan"
+
+#: src/keys.rs:58
+msgid "keys need to be imported:"
+msgstr "kunci perlu diimpor:"
+
+#: src/keys.rs:63
+msgid "     {key} wanted by: {base}"
+msgstr "     {key} dibutuhkan oleh: {base}"
+
+#: src/news.rs:55
+msgid "No Date "
+msgstr "Tanpa Tanggal "
+
+#: src/news.rs:58
+msgid "No Title"
+msgstr "Tanpa Judul"
+
+#: src/news.rs:67
+msgid "no new news"
+msgstr "tidak ada berita baru"
+
+#: src/pkgbuild.rs:100
+msgid "repo {} does not have a URL or Path"
+msgstr "repo {} tidak memiliki URL atau jalur"
+
+#: src/pkgbuild.rs:170
+msgid "repo {} not downloaded (use -Sy --pkgbuilds to download)"
+msgstr "repo {} belum diunduh (gunakan -Sy --pkgbuilds untuk mengunduh)"
+
+#: src/pkgbuild.rs:182 src/pkgbuild.rs:409
+msgid "repo {} has unreviewed changes (use -Sy --pkgbuilds to review)"
+msgstr "repo {} memiliki perubahan yang belum ditinjau (gunakan -Sy --pkgbuilds untuk meninjau)"
+
+#: src/pkgbuild.rs:269
+msgid "Generating .SRCINFO for {repo}/{dir}..."
+msgstr "Membuat .SRCINFO untuk {repo}/{dir}..."
+
+#: src/pkgbuild.rs:347
+msgid "failed to parse srcinfo \"{}\""
+msgstr "gagal mengurai srcinfo \"{}\""
+
+#: src/pkgbuild.rs:453
+msgid "Downloading PKGBUILD Repos..."
+msgstr "Mengunduh repo PKGBUILD..."
+
+#: src/pkgbuild.rs:517
+msgid "failed to parse srcinfo generated by makepkg"
+msgstr "gagal mengurai srcinfo yang dibuat oleh makepkg"
+
+#: src/query.rs:156
+msgid " [ignored]"
+msgstr " [diabaikan]"
+
+#: src/repo.rs:252
+msgid "failed to get current exe"
+msgstr "gagal mendapatkan executable saat ini"
+
+#: src/repo.rs:297
+msgid "syncing local databases..."
+msgstr "menyinkronkan basis data lokal..."
+
+#: src/repo.rs:303
+msgid "  nothing to do"
+msgstr "  tidak ada yang perlu dilakukan"
+
+#: src/repo.rs:334
+msgid "there is nothing to do"
+msgstr "tidak ada yang perlu dilakukan"
+
+#: src/repo.rs:340
+msgid "Packages"
+msgstr "Paket"
+
+#: src/repo.rs:353
+msgid "Proceed with removal?"
+msgstr "Lanjutkan penghapusan?"
+
+#: src/repo.rs:414
+msgid " [installed: {}]"
+msgstr " [terpasang: {}]"
+
+#: src/repo.rs:416 src/sync.rs:149
+msgid " [installed]"
+msgstr " [terpasang]"
+
+#: src/search.rs:41
+msgid "aur search failed"
+msgstr "pencarian AUR gagal"
+
+#: src/search.rs:296 src/search.rs:357 src/search.rs:433
+msgid "[installed: {}]"
+msgstr "[terpasang: {}]"
+
+#: src/search.rs:300 src/search.rs:361 src/search.rs:437
+msgid "[installed]"
+msgstr "[terpasang]"
+
+#: src/search.rs:350
+msgid "[out-of-date: {}]"
+msgstr "[kedaluwarsa: {}]"
+
+#: src/search.rs:368
+msgid "[orphaned]"
+msgstr "[yatim]"
+
+#: src/search.rs:523
+msgid "no packages match search"
+msgstr "tidak ada paket yang cocok dengan pencarian"
+
+#: src/search.rs:561
+msgid "Packages to install (eg: 1 2 3, 1-3):"
+msgstr "Paket yang akan dipasang (mis.: 1 2 3, 1-3):"
+
+#: src/search.rs:563
+msgid "Select packages (eg: 1 2 3, 1-3):"
+msgstr "Pilih paket (mis.: 1 2 3, 1-3):"
+
+#: src/stats.rs:90
+msgid "Total installed packages: {}"
+msgstr "Total paket terpasang: {}"
+
+#: src/stats.rs:94
+msgid "Aur packages: {}"
+msgstr "Paket AUR: {}"
+
+#: src/stats.rs:98
+msgid "Repo packages: {}"
+msgstr "Paket repo: {}"
+
+#: src/stats.rs:102
+msgid "Explicitly installed packages: {}"
+msgstr "Paket terpasang secara eksplisit: {}"
+
+#: src/stats.rs:106
+msgid "Total Size occupied by packages: {}"
+msgstr "Total ukuran yang digunakan paket: {}"
+
+#: src/stats.rs:113
+msgid "Ten biggest packages:"
+msgstr "Sepuluh paket terbesar:"
+
+#: src/upgrade.rs:126
+msgid "Looking for PKGBUILD upgrades..."
+msgstr "Mencari pemutakhiran PKGBUILD..."
+
+#: src/upgrade.rs:134
+msgid "Looking for AUR upgrades..."
+msgstr "Mencari pemutakhiran AUR..."
+
+#: src/upgrade.rs:164
+msgid "Looking for devel upgrades..."
+msgstr "Mencari pemutakhiran devel..."
+
+#: src/upgrade.rs:192 src/upgrade.rs:205 src/upgrade.rs:223 src/upgrade.rs:238
+msgid "warning:"
+msgstr "peringatan:"
+
+#: src/upgrade.rs:194 src/upgrade.rs:207 src/upgrade.rs:240
+msgid "{pkg}: ignoring package upgrade ({old} => {new})"
+msgstr "{pkg}: mengabaikan pemutakhiran paket ({old} => {new})"
+
+#: src/upgrade.rs:224
+msgid "{}: skipping devel update check (ignored)"
+msgstr "{}: melewati pemeriksaan pembaruan devel (diabaikan)"
+
+#: src/upgrade.rs:427
+msgid "Packages to exclude (eg: 1 2 3, 1-3):"
+msgstr "Paket yang akan dikecualikan (mis.: 1 2 3, 1-3):"
+
+#: src/util.rs:95
+msgid "{repo}/{pkg} provides {target}"
+msgstr "{repo}/{pkg} menyediakan {target}"
+
+#: src/util.rs:103
+msgid "Install {repo}/{pkg}?"
+msgstr "Pasang {repo}/{pkg}?"
+
+#: src/util.rs:176
+msgid "[Y/n]:"
+msgstr "[Y/t]:"
+
+#: src/util.rs:178
+msgid "[y/N]:"
+msgstr "[y/T]:"
+
+#: src/util.rs:196
+msgid "y"
+msgstr "y"
+
+#: src/util.rs:196
+msgid "yes"
+msgstr "ya"
+
+#: src/util.rs:353
+msgid "Enter a number (default=1): "
+msgstr "Masukkan angka (bawaan=1): "
+
+#: src/util.rs:368
+msgid "invalid number: {}"
+msgstr "angka tidak valid: {}"
+
+#: src/util.rs:378
+msgid "invalid value: {n} is not between 1 and {max}"
+msgstr "nilai tidak valid: {n} tidak berada di antara 1 dan {max}"
+
+#: src/resolver.rs:83
+msgid "There are {} members in group"
+msgstr "Terdapat {} anggota dalam grup"
+
+#: src/resolver.rs:111
+msgid "\n"
+"\n"
+"Enter a selection (default=all): "
+msgstr "\n"
+"\n"
+"Masukkan pilihan (bawaan=semua): "
+
+#: src/lib.rs:224
+msgid "can not use chroot builds: devtools is not installed"
+msgstr "tidak dapat menggunakan build chroot: devtools belum terpasang"
+
+#: src/lib.rs:331
+msgid "no operation specified (use -h for help)"
+msgstr "tidak ada operasi yang ditentukan (gunakan -h untuk bantuan)"
