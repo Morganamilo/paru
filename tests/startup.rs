@@ -1550,6 +1550,18 @@ fn interrupted_pkgbuild_update_cannot_load_a_partial_checkout() {
         assert_eq!(repo.trace(), "");
     }
 
+    // The interrupted rebase left tracked edits. Preserve them until explicitly restored.
+    let output = repo.refresh("y\n");
+    assert!(!output.status.success(), "{output:?}");
+    assert_eq!(repo.trace(), "");
+    assert!(
+        fs::read_to_string(clone.join("PKGBUILD"))
+            .unwrap()
+            .contains("pkgver=999")
+    );
+    assert!(!clone.join(".git/AUR_SEEN").exists());
+    git(&clone, &["restore", "PKGBUILD"]);
+
     let output = repo.refresh("n\n");
     assert_eq!(output.status.code(), Some(1), "{output:?}");
     assert_eq!(repo.trace(), "review\n");
@@ -1643,6 +1655,14 @@ fn pkgbuild_skip_review_explicitly_allows_loading_the_repository() {
     let output = repo.run(&["-Si", "fixture/fixture"], "");
     assert!(output.status.success(), "{output:?}");
     assert_eq!(repo.trace(), "makepkg\nsource-1\n");
+
+    let original = repo.tree("HEAD");
+    repo.push(2);
+    let output = repo.refresh("");
+    assert!(output.status.success(), "{output:?}");
+    assert_ne!(repo.tree("HEAD"), original);
+    assert_eq!(repo.tree("HEAD"), repo.tree("@{u}"));
+    assert!(!repo.clone_dir().join(".git/AUR_SEEN").exists());
 }
 
 #[test]
@@ -2290,7 +2310,7 @@ fn getpkgbuilds_routes_custom_and_official_repositories() {
             (
                 "git-capture",
                 aur.map(|pkg| {
-                    format!("clone\n--no-progress\n--\nhttps://aur.invalid/{pkg}\n{pkg}\n")
+                    format!("clone\n--origin\norigin\n--no-progress\n--\nhttps://aur.invalid/{pkg}\n{pkg}\n")
                 }),
             ),
         ] {

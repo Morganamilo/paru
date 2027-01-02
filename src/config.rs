@@ -409,8 +409,8 @@ pub struct Config {
     pub op: Op,
 
     pub raur: Option<crate::RaurHandle>,
-    #[default(aur_fetch::Fetch::with_cache_dir(""))]
-    pub fetch: aur_fetch::Fetch,
+    #[default(aur_checkout::Fetch::with_cache_dir(""))]
+    pub fetch: aur_checkout::Fetch,
     pub cache: raur::Cache,
     pub need_root: bool,
 
@@ -565,7 +565,7 @@ pub struct Config {
     pub ignore_devel_builder: GlobSetBuilder,
     pub assume_installed: Vec<String>,
 
-    #[default(PkgbuildRepos::new(aur_fetch::Fetch::with_cache_dir("repo")))]
+    #[default(PkgbuildRepos::new(aur_checkout::Fetch::with_cache_dir("repo")))]
     pub pkgbuild_repos: PkgbuildRepos,
 }
 
@@ -1040,21 +1040,15 @@ impl Config {
             self.aur_url.clone()
         };
 
-        self.fetch = aur_fetch::Fetch {
-            git: self.git_bin.clone().into(),
-            git_flags: self.git_flags.clone(),
-            clone_dir: self.build_dir.clone(),
-            diff_dir: self.cache_dir.join("diff"),
-            aur_url: aur_url.clone(),
-        };
+        self.fetch = aur_checkout::Fetch::with_cache_dir(&self.cache_dir);
+        self.fetch.git = self.git_bin.clone().into();
+        self.fetch.git_flags = self.git_flags.clone();
+        self.fetch.clone_dir = self.build_dir.clone();
+        self.fetch.aur_url = aur_url;
 
-        self.pkgbuild_repos.fetch = aur_fetch::Fetch {
-            git: self.git_bin.clone().into(),
-            git_flags: self.git_flags.clone(),
-            clone_dir: self.build_dir.join("repo"),
-            diff_dir: self.cache_dir.join("repo/diff"),
-            aur_url,
-        };
+        self.pkgbuild_repos.fetch = self.fetch.clone();
+        self.pkgbuild_repos.fetch.clone_dir.push("repo");
+        self.pkgbuild_repos.fetch.diff_dir.push("repo");
 
         for repo in &mut self.pkgbuild_repos.repos {
             if repo.source.url().is_some() {

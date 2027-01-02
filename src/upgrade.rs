@@ -9,7 +9,7 @@ use std::collections::{HashMap, HashSet};
 use alpm::{AlpmList, Db};
 use alpm_utils::DbListExt;
 use anyhow::Result;
-use aur_depends::{Resolver, Updates};
+use aur_resolver::{Resolver, Updates};
 use futures::try_join;
 use tr::tr;
 

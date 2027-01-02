@@ -141,7 +141,7 @@ pub unsafe fn run<S: AsRef<str>>(args: &[S]) -> impl std::future::Future<Output 
 
     async move {
         let ret = match config {
-            Ok(mut config) => run2(&mut config).await,
+            Ok(mut config) => handle_cmd(&mut config).await,
             Err(err) => Err(err),
         };
 
@@ -181,37 +181,9 @@ unsafe fn init<S: AsRef<str>>(args: &[S]) -> Result<Config> {
     Ok(config)
 }
 
-async fn run2(config: &mut Config) -> Result<i32> {
-    let aur_url = if config.ssh {
-        config
-            .aur_url
-            .to_string()
-            .replacen("https://", "ssh://aur@", 1)
-            .parse()
-            .expect("change AUR URL schema from HTTPS to SSH")
-    } else {
-        config.aur_url.clone()
-    };
-
-    config.fetch = aur_fetch::Fetch {
-        git: config.git_bin.clone().into(),
-        git_flags: config.git_flags.clone(),
-        clone_dir: config.build_dir.clone(),
-        diff_dir: config.cache_dir.join("diff"),
-        aur_url,
-    };
-
-    let mut fetch = config.fetch.clone();
-    fetch.clone_dir = config.build_dir.join("repo");
-    fetch.diff_dir = config.cache_dir.join("diff/repo");
-    config.pkgbuild_repos.fetch = fetch;
-
+async fn handle_cmd(config: &mut Config) -> Result<i32> {
     log::debug!("operation: {:?}, targets: {:?}", config.op, config.targets);
 
-    handle_cmd(config).await
-}
-
-async fn handle_cmd(config: &mut Config) -> Result<i32> {
     if (config.op == Op::ChrootCtl || config.chroot) && !has_command("arch-nspawn") {
         bail!(tr!("can not use chroot builds: devtools is not installed"));
     }

@@ -111,7 +111,18 @@ fn run_capturing_stdout(run_args: &[&str], repo: bool) -> Result<(TempDir, i32, 
     let dbpath = dir.join("db");
     let dbpath = dbpath.to_str();
 
-    let clonedir = testdata.join("clone");
+    let clonedir = dir.join("clone");
+    assert!(
+        Command::new("cp")
+            .arg("-r")
+            .arg(testdata.join("clone"))
+            .arg(&clonedir)
+            .status()?
+            .success()
+    );
+    for pkg in fs::read_dir(&clonedir)? {
+        fs::create_dir(pkg?.path().join(".git"))?;
+    }
     let clonedir = clonedir.to_str();
 
     let develfile = dir.join("devel.toml");

@@ -15,7 +15,7 @@ use std::time::Duration;
 use alpm_utils::Target;
 use ansiterm::Style;
 use anyhow::{Context, Result, anyhow, bail};
-use aur_depends::Base;
+use aur_resolver::Base;
 use futures::future::{FutureExt, join_all, select_ok};
 use log::debug;
 use raur::{Cache, Raur};
