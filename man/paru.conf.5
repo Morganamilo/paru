@@ -42,9 +42,9 @@ Environment variables in options are expanded using \fB$VAR\fR or
 variable names can contain letters, numbers, and underscores. Invalid names
 and undefined variables result in errors. Special characters like the dollar
 sign can be escaped with a backslash and preserved as literals (e.g.
-\fB\e$VAR\fR becomes \fB$VAR\fR). Some options (\fBPager\fR and
-\fBPreBuildCommand\fR) and sections (\fB[env]\fR) do not support environment
-variable expansion.
+\fB\e$VAR\fR becomes \fB$VAR\fR). Some options (\fBPager\fR,
+\fBPreBuildCommand\fR and \fBPostBuildCommand\fR) and sections (\fB[env]\fR)
+do not support environment variable expansion.
 
 .SH OPTIONS
 Options belonging to the [options] section.
@@ -503,6 +503,17 @@ built then the build will be skipped but this command will still be run for
 that package.
 
 The variables PKGBASE and VERSION will be set for the command to use.
+
+.TP
+.B PostBuildCommand = Command
+Command will be executed for each package after it is built.
+
+The command will be run via 'sh -c' and the command's current directory will be
+set to the directory containing the package's PKGBUILD.
+
+The variables PKGBASE and VERSION will be set for the command to use.
+
+This can also be set with the \fB\-\-post\-build\-command\fR option.
 
 .SH ENV
 Set environment variables.

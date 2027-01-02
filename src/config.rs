@@ -29,7 +29,7 @@ use globset::{Glob, GlobSet, GlobSetBuilder};
 use tr::tr;
 use url::Url;
 
-const NON_EXPANDABLE_DIRECTIVES: [&str; 2] = ["Pager", "PreBuildCommand"];
+const NON_EXPANDABLE_DIRECTIVES: [&str; 3] = ["Pager", "PreBuildCommand", "PostBuildCommand"];
 const NON_EXPANDABLE_DIRECTIVE_SECTIONS: [&str; 1] = ["env"];
 
 #[derive(Debug, Default)]
@@ -485,6 +485,7 @@ pub struct Config {
     pub sign_db: Sign,
 
     pub pre_build_command: Option<String>,
+    pub post_build_command: Option<String>,
 
     #[default = "makepkg"]
     pub makepkg_bin: String,
@@ -1279,6 +1280,7 @@ then initialise it with:
             "FileManagerFlags" => update_config_list(&mut self.fm_flags, &value),
             "ChrootFlags" => update_config_list(&mut self.chroot_flags, &value),
             "PreBuildCommand" => self.pre_build_command = Some(value),
+            "PostBuildCommand" => self.post_build_command = Some(value),
             _ => {
                 eprintln!(
                     "{}",
@@ -1745,13 +1747,18 @@ mod env_tests {
                 None,
                 "[bin]\n\
                  Pager = less -R -- \"$PAGER\"\n\
-                 PreBuildCommand = echo \"$PKGBASE\" \"${VERSION:-dev}\"\n",
+                 PreBuildCommand = echo \"$PKGBASE\" \"${VERSION:-dev}\"\n\
+                 PostBuildCommand = echo \"$PKGBASE\" \"${VERSION:-dev}\"\n",
             )
             .unwrap();
 
         assert_eq!(config.pager_cmd.as_deref(), Some("less -R -- \"$PAGER\""));
         assert_eq!(
             config.pre_build_command.as_deref(),
+            Some("echo \"$PKGBASE\" \"${VERSION:-dev}\"")
+        );
+        assert_eq!(
+            config.post_build_command.as_deref(),
             Some("echo \"$PKGBASE\" \"${VERSION:-dev}\"")
         );
     }
@@ -1832,6 +1839,21 @@ mod tests {
         assert_eq!(config.repos, LocalRepos::None);
         assert!(!config.chroot);
         assert_eq!(config.sudo_bin, "cli-sudo");
+        Ok(())
+    }
+
+    #[test]
+    fn post_build_command_from_command_line() -> anyhow::Result<()> {
+        let mut config = Config::default();
+        config.parse_args(["--post-build-command", "echo done"])?;
+        assert_eq!(config.post_build_command.as_deref(), Some("echo done"));
+
+        let mut config = Config::default();
+        config.parse_args(["--post-build-command=echo done"])?;
+        assert_eq!(config.post_build_command.as_deref(), Some("echo done"));
+
+        let mut config = Config::default();
+        assert!(config.parse_args(["--post-build-command"]).is_err());
         Ok(())
     }
 

@@ -54,6 +54,7 @@ pub fn help() {
     printtr!("    --gpgflags  <flags>    Pass arguments to gpg");
     printtr!("    --fm        <file>     File manager to use for PKGBUILD review");
     printtr!("    --fmflags   <flags>    Pass arguments to file manager");
+    printtr!("    --post-build-command <command> Run after each package is built");
     println!();
     printtr!("    --completioninterval   <n> Time in days to refresh completion cache");
     printtr!("    --sortby    <field>    Sort AUR results by a specific field during search");

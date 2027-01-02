@@ -60,6 +60,7 @@ _pacman_opts_common=(
 	'--fm[file manager to use]:fm:_files'
 	'--asp[asp command to use]:asp:_files'
 	'--pager[pager command to use]:pager:_files'
+	'--post-build-command[Command to run after each package is built]:command'
 
 	'--sortby[Sort AUR results by a specific field during search]:sortby options:(votes popularity id baseid name base submitted modified)'
 	'--upgrademenu[Show a detailed list of updates with the option to skip any]'
