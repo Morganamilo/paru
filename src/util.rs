@@ -311,6 +311,11 @@ impl<'a> NumberMenu<'a> {
 
             match end.parse::<usize>() {
                 Ok(end) => {
+                    let (start, end) = if start <= end {
+                        (start, end)
+                    } else {
+                        (end, start)
+                    };
                     if invert {
                         exclude_range.push(start..end + 1)
                     } else {
@@ -450,6 +455,65 @@ pub fn is_arch_repo(name: &str) -> bool {
             | "extra-testing"
             | "multilib-testing"
     )
+}
+
+#[cfg(test)]
+mod number_menu_tests {
+    use super::NumberMenu;
+
+    #[test]
+    fn includes_ascending_and_reversed_ranges() {
+        for input in ["2-4", "4-2"] {
+            let menu = NumberMenu::new(input);
+            assert!(!menu.contains(1, "core"), "{input}");
+            assert!(menu.contains(2, "core"), "{input}");
+            assert!(menu.contains(3, "core"), "{input}");
+            assert!(menu.contains(4, "core"), "{input}");
+            assert!(!menu.contains(5, "core"), "{input}");
+        }
+    }
+
+    #[test]
+    fn excludes_ascending_and_reversed_ranges() {
+        for input in ["^3-6", "^6-3"] {
+            let menu = NumberMenu::new(input);
+            assert!(menu.contains(2, "core"), "{input}");
+            assert!(!menu.contains(3, "core"), "{input}");
+            assert!(!menu.contains(4, "core"), "{input}");
+            assert!(!menu.contains(5, "core"), "{input}");
+            assert!(!menu.contains(6, "core"), "{input}");
+            assert!(menu.contains(7, "core"), "{input}");
+        }
+    }
+
+    #[test]
+    fn handles_single_and_zero_ranges() {
+        let menu = NumberMenu::new("3-0");
+        assert!(menu.contains(0, "core"));
+        assert!(menu.contains(1, "core"));
+        assert!(menu.contains(2, "core"));
+        assert!(menu.contains(3, "core"));
+        assert!(!menu.contains(4, "core"));
+
+        let menu = NumberMenu::new("2-2");
+        assert!(!menu.contains(1, "core"));
+        assert!(menu.contains(2, "core"));
+        assert!(!menu.contains(3, "core"));
+    }
+
+    #[test]
+    fn handles_combined_reversed_include_and_exclude() {
+        let menu = NumberMenu::new("6-2 ^5-4");
+        assert_eq!(menu.in_range, std::slice::from_ref(&(2..7)));
+        assert_eq!(menu.ex_range, std::slice::from_ref(&(4..6)));
+        assert!(!menu.contains(1, "core"));
+        assert!(menu.contains(2, "core"));
+        assert!(menu.contains(3, "core"));
+        assert!(menu.contains(4, "core"));
+        assert!(menu.contains(5, "core"));
+        assert!(menu.contains(6, "core"));
+        assert!(!menu.contains(7, "core"));
+    }
 }
 
 #[cfg(all(test, feature = "mock"))]
