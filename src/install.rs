@@ -22,7 +22,7 @@ use crate::fmt::{
 };
 use crate::keys::check_pgp_keys;
 use crate::pkgbuild::PkgbuildRepo;
-use crate::resolver::{flags, resolver};
+use crate::resolver::{explicit_targets, flags, resolver};
 use crate::upgrade::{Upgrades, get_upgrades};
 use crate::util::{ask, now_secs, repo_aur_pkgs, split_repo_aur_targets};
 use crate::{args, config, exec, news, print_error, printtr, repo};
@@ -69,6 +69,7 @@ struct Installer {
     chroot: Chroot,
     deps: Vec<String>,
     exp: Vec<String>,
+    explicit_targets: HashSet<String>,
     install_queue: Vec<String>,
     conflict: bool,
     devel_info: DevelInfo,
@@ -118,6 +119,7 @@ impl Installer {
             chroot: chroot(config),
             deps: Vec::new(),
             exp: Vec::new(),
+            explicit_targets: HashSet::new(),
             install_queue: Vec::new(),
             conflict: false,
             devel_info: DevelInfo::default(),
@@ -230,33 +232,38 @@ impl Installer {
             let mut targets = Vec::new();
 
             let iter = build.iter().filter(|b| {
-                !self
-                    .failed
-                    .iter()
-                    .any(|f| b.package_base() == f.package_base())
+                self.install_targets
+                    && !self
+                        .failed
+                        .iter()
+                        .any(|f| b.package_base() == f.package_base())
             });
+            let should_install = |name: &str, target: bool| {
+                if config.sysupgrade {
+                    self.explicit_targets.contains(name)
+                        || (target && config.alpm.localdb().pkg(name).is_ok())
+                } else {
+                    target
+                }
+            };
 
             for base in iter {
                 match base {
                     Base::Aur(base) => {
                         for pkg in &base.pkgs {
-                            if pkg.target && self.install_targets {
+                            if should_install(&pkg.pkg.name, pkg.target) {
                                 targets.push(pkg.pkg.name.as_str())
                             }
                         }
                     }
                     Base::Pkgbuild(base) => {
                         for pkg in &base.pkgs {
-                            if pkg.target && self.install_targets {
+                            if should_install(&pkg.pkg.pkgname, pkg.target) {
                                 targets.push(pkg.pkg.pkgname.as_str())
                             }
                         }
                     }
                 }
-            }
-
-            if config.sysupgrade {
-                targets.retain(|&p| config.alpm.localdb().pkg(p).is_ok());
             }
 
             targets.extend(repo_targs.iter().map(|s| s.as_str()));
@@ -970,7 +977,7 @@ impl Installer {
             &config.alpm,
             config.raur.as_ref().unwrap(),
             &mut cache,
-            repos,
+            repos.clone(),
             flags,
         );
 
@@ -1034,6 +1041,15 @@ impl Installer {
 
         let mut actions = resolver.resolve_targets(&targets).await?;
         debug!("{:#?}", actions);
+        if config.chroot
+            && config.repos != LocalRepos::None
+            && self.sysupgrade != 0
+            && !aur_targets.is_empty()
+            && actions.missing.is_empty()
+        {
+            self.explicit_targets =
+                explicit_targets(config, &mut cache, aur_targets, repos, flags).await?;
+        }
         let repo_targs = actions
             .install
             .iter()
@@ -3533,5 +3549,296 @@ exec git -c core.hooksPath=/dev/null -c init.templateDir= -c "url.file://$(dirna
 
         let devel = load_devel_info(&config).unwrap().unwrap();
         assert!(devel.info.is_empty());
+    }
+}
+
+#[cfg(all(test, feature = "mock"))]
+mod chroot_upgrade_tests {
+    use super::*;
+    use std::fs::{self, Permissions};
+    use std::os::unix::fs::PermissionsExt;
+
+    fn config() -> (tempfile::TempDir, Config) {
+        let tmp = tempfile::tempdir().unwrap();
+        let mut config = Config::default();
+        let testdata = Path::new(env!("CARGO_MANIFEST_DIR")).join("testdata");
+        config.pacman = pacmanconf::Config::with_opts(
+            None,
+            Some(testdata.join("pacman.conf").to_str().unwrap()),
+            Some("/"),
+        )
+        .unwrap();
+        config.pacman.db_path = testdata.join("db").to_str().unwrap().into();
+        config.chroot = true;
+        config.mode = Mode::all();
+        config.sysupgrade = true;
+        config.no_confirm = true;
+        config.args.arg("u".into());
+        config.init_alpm().unwrap();
+        config.raur = Some(crate::mock::Mock::default());
+        let pacman = tmp.path().join("pacman");
+        fs::write(&pacman, "#!/bin/sh\nprintf '%s\\n' \"$@\" > \"$0.args\"\n").unwrap();
+        fs::set_permissions(&pacman, Permissions::from_mode(0o700)).unwrap();
+        config.globals.bin = pacman.to_str().unwrap().into();
+        (tmp, config)
+    }
+
+    fn package(name: &str, provides: &[&str]) -> raur::ArcPackage {
+        raur::Package {
+            name: name.into(),
+            package_base: name.into(),
+            version: "2-1".into(),
+            provides: provides.iter().map(|p| p.to_string()).collect(),
+            ..Default::default()
+        }
+        .into()
+    }
+
+    async fn resolve(
+        config: &mut Config,
+        cache: &mut Cache,
+        explicit: &[&str],
+        upgrades: &[&str],
+    ) -> (Installer, Vec<Base>) {
+        let mut installer = Installer::new(config);
+        let flags = flags(config);
+        let targets = explicit
+            .iter()
+            .chain(upgrades)
+            .map(Targ::from)
+            .collect::<Vec<_>>();
+        let repos = config.pkgbuild_repos.aur_depends_repo(config);
+        let actions = resolver(
+            config,
+            &config.alpm,
+            config.raur.as_ref().unwrap(),
+            cache,
+            repos.clone(),
+            flags,
+        )
+        .resolve_targets(&targets)
+        .await
+        .unwrap();
+        assert!(actions.missing.is_empty(), "{:?}", actions.missing);
+        let targets = explicit.iter().map(Targ::from).collect::<Vec<_>>();
+        let before = cache.iter().map(|p| p.name.clone()).collect::<Vec<_>>();
+        installer.explicit_targets = explicit_targets(config, cache, &targets, repos, flags)
+            .await
+            .unwrap();
+        assert_eq!(
+            before,
+            cache.iter().map(|p| p.name.clone()).collect::<Vec<_>>()
+        );
+        (installer, actions.build)
+    }
+
+    fn installed_targets(
+        config: &Config,
+        installer: &Installer,
+        build: &[Base],
+        repo_targets: &[String],
+    ) -> Vec<String> {
+        installer
+            .chroot_install(config, build, repo_targets)
+            .unwrap();
+        let args = fs::read_to_string(format!("{}.args", config.globals.bin)).unwrap();
+        args.lines()
+            .skip_while(|&arg| arg != "--")
+            .skip(1)
+            .map(str::to_string)
+            .collect()
+    }
+
+    #[tokio::test]
+    async fn chroot_upgrade_installs_explicit_and_installed_targets() {
+        let (_tmp, mut config) = config();
+        let mut cache = [
+            package("new-target", &[]),
+            package("polybar", &[]),
+            package("repo-only", &[]),
+        ]
+        .into_iter()
+        .collect();
+        let (installer, build) = resolve(
+            &mut config,
+            &mut cache,
+            &["aur/new-target"],
+            &["aur/polybar", "aur/repo-only"],
+        )
+        .await;
+        let mut targets = installed_targets(&config, &installer, &build, &[]);
+        targets.sort();
+        assert_eq!(targets, ["new-target", "polybar"]);
+    }
+
+    #[tokio::test]
+    async fn chroot_upgrade_preserves_versioned_provider_choice() {
+        let (_tmp, mut config) = config();
+        let mut cache = [
+            package("polybar", &["virtual=1"]),
+            package("provider-a", &["virtual=2"]),
+            package("provider-b", &["virtual=2"]),
+        ]
+        .into_iter()
+        .collect();
+        let (installer, build) = resolve(
+            &mut config,
+            &mut cache,
+            &["aur/virtual>=2"],
+            &["aur/provider-a", "aur/provider-b"],
+        )
+        .await;
+        let selected = build[0].packages().next().unwrap();
+        assert_ne!(selected, "polybar");
+        assert_eq!(
+            installed_targets(&config, &installer, &build, &[]),
+            [selected]
+        );
+    }
+
+    #[tokio::test]
+    async fn chroot_upgrade_keeps_split_package_targets_separate() {
+        let (_tmp, mut config) = config();
+        let mut cache = ["split-main", "split-extra"]
+            .into_iter()
+            .map(|name| {
+                raur::Package {
+                    name: name.into(),
+                    package_base: "split".into(),
+                    version: "2-1".into(),
+                    ..Default::default()
+                }
+                .into()
+            })
+            .collect();
+        let (installer, build) = resolve(
+            &mut config,
+            &mut cache,
+            &["aur/split-main"],
+            &["aur/split-extra"],
+        )
+        .await;
+        assert_eq!(build.len(), 1);
+        assert_eq!(build[0].package_count(), 2);
+        assert_eq!(
+            installed_targets(&config, &installer, &build, &[]),
+            ["split-main"]
+        );
+    }
+
+    #[tokio::test]
+    async fn chroot_upgrade_installs_explicit_build_dependencies_in_either_order() {
+        let (tmp, mut config) = config();
+        let recipes = tmp.path().join("recipes");
+        for (name, deps) in [
+            ("app", "makedepends = tool\nmakedepends = helper\n"),
+            ("tool", ""),
+            ("helper", ""),
+        ] {
+            let path = recipes.join(name);
+            fs::create_dir_all(&path).unwrap();
+            fs::write(path.join("PKGBUILD"), "").unwrap();
+            fs::write(
+                path.join(".SRCINFO"),
+                format!(
+                    "pkgbase = {name}\npkgver = 1\npkgrel = 1\narch = any\n{deps}pkgname = {name}\n"
+                ),
+            )
+            .unwrap();
+        }
+        let mut repo = PkgbuildRepo::new("recipes".into(), recipes.clone());
+        repo.source = crate::pkgbuild::RepoSource::Path(recipes);
+        config.pkgbuild_repos.repos.push(repo);
+
+        for targets in [
+            ["recipes/app", "recipes/tool"],
+            ["recipes/tool", "recipes/app"],
+        ] {
+            let (installer, build) = resolve(&mut config, &mut Cache::new(), &targets, &[]).await;
+            let mut installed = installed_targets(&config, &installer, &build, &[]);
+            installed.sort();
+            assert_eq!(installed, ["app", "tool"], "{targets:?}");
+        }
+    }
+
+    #[tokio::test]
+    async fn chroot_upgrade_preserves_pkgbuild_repository() {
+        let (tmp, mut config) = config();
+        for name in ["first", "second"] {
+            let path = tmp.path().join(name);
+            fs::create_dir(&path).unwrap();
+            fs::write(path.join("PKGBUILD"), "").unwrap();
+            fs::write(
+                path.join(".SRCINFO"),
+                format!("pkgbase = {name}\npkgver = 2\npkgrel = 1\narch = any\npkgname = {name}\nprovides = virtual=2\n"),
+            )
+            .unwrap();
+            let mut repo = PkgbuildRepo::new(name.into(), path.clone());
+            repo.source = crate::pkgbuild::RepoSource::Path(path);
+            config.pkgbuild_repos.repos.push(repo);
+        }
+        let (installer, build) = resolve(
+            &mut config,
+            &mut Cache::new(),
+            &["second/virtual>=2"],
+            &["first/first"],
+        )
+        .await;
+        assert_eq!(
+            installed_targets(&config, &installer, &build, &[]),
+            ["second"]
+        );
+    }
+
+    #[tokio::test]
+    async fn chroot_upgrade_preserves_repository_groups() {
+        let (_tmp, mut config) = config();
+        let targets = ["base-devel"];
+        let (repo_targets, aur_targets) = split_repo_aur_targets(&mut config, &targets).unwrap();
+        assert!(aur_targets.is_empty());
+        let flags = flags(&mut config);
+        let mut cache = Cache::new();
+        let actions = resolver(
+            &config,
+            &config.alpm,
+            config.raur.as_ref().unwrap(),
+            &mut cache,
+            Vec::new(),
+            flags,
+        )
+        .resolve_targets(&repo_targets)
+        .await
+        .unwrap();
+        assert!(actions.missing.is_empty(), "{:?}", actions.missing);
+        let repo_targets = actions
+            .install
+            .iter()
+            .filter(|pkg| pkg.target)
+            .map(|pkg| pkg.pkg.name().to_string())
+            .collect::<Vec<_>>();
+        assert!(repo_targets.len() > 1);
+        let installer = Installer::new(&config);
+        assert_eq!(
+            installed_targets(&config, &installer, &actions.build, &repo_targets),
+            repo_targets
+        );
+    }
+
+    #[tokio::test]
+    async fn chroot_upgrade_records_explicit_targets_before_building() {
+        let (_tmp, mut config) = config();
+        config.mode = Mode::PKGBUILD;
+        config.repos = LocalRepos::Default;
+        config.args.arg("w".into());
+        let path = Path::new(env!("CARGO_MANIFEST_DIR")).join("testdata/pkgbuild-repo");
+        let mut repo = PkgbuildRepo::new("pkgbuild".into(), path.clone());
+        repo.source = crate::pkgbuild::RepoSource::Path(path);
+        config.pkgbuild_repos.repos.push(repo);
+        let mut installer = Installer::new(&config);
+        let result = installer
+            .resolve_targets(&mut config, &[], &[Targ::from("pkgbuild/a")])
+            .await;
+        assert!(result.is_err());
+        assert_eq!(installer.explicit_targets, HashSet::from(["a".into()]));
     }
 }

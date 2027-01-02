@@ -3,8 +3,12 @@ use crate::config::{Alpm, Config, LocalRepos, YesNoAll, YesNoAllTree};
 use crate::fmt::color_repo;
 use crate::util::{NumberMenu, get_provider};
 
+use std::collections::HashSet;
+use std::convert::Infallible;
 use std::io::{Write, stdout};
 
+use alpm_utils::Targ;
+use anyhow::Result;
 use aur_depends::{Flags, PkgbuildRepo, Resolver};
 use raur::Cache;
 use tr::tr;
@@ -151,4 +155,64 @@ pub fn resolver<'a, 'b>(
     }
 
     resolver
+}
+
+struct CachedRaur;
+
+#[async_trait::async_trait]
+impl raur::Raur for CachedRaur {
+    type Err = Infallible;
+
+    async fn raw_info<S: AsRef<str> + Send + Sync>(
+        &self,
+        _pkgs: &[S],
+    ) -> Result<Vec<raur::Package>, Infallible> {
+        Ok(Vec::new())
+    }
+
+    async fn search_by<S: AsRef<str> + Send + Sync>(
+        &self,
+        _query: S,
+        _by: raur::SearchBy,
+    ) -> Result<Vec<raur::Package>, Infallible> {
+        Ok(Vec::new())
+    }
+
+    async fn cache_info<S: AsRef<str> + Send + Sync>(
+        &self,
+        cache: &mut Cache,
+        pkgs: &[S],
+    ) -> Result<Vec<raur::ArcPackage>, Infallible> {
+        // rehashing the cache can change which provider the resolver selects.
+        Ok(pkgs
+            .iter()
+            .filter_map(|pkg| cache.get(pkg.as_ref()).cloned())
+            .collect())
+    }
+}
+
+pub async fn explicit_targets(
+    config: &Config,
+    cache: &mut Cache,
+    targets: &[Targ<'_>],
+    repos: Vec<PkgbuildRepo<'_>>,
+    flags: Flags,
+) -> Result<HashSet<String>> {
+    let actions = Resolver::new(
+        &config.alpm,
+        cache,
+        &CachedRaur,
+        (flags | Flags::NO_DEPS) & !Flags::NEEDED,
+    )
+    .pkgbuild_repos(repos)
+    .custom_aur_namespace(Some(config.aur_namespace().to_string()))
+    .resolve_targets(targets)
+    .await?;
+
+    Ok(actions
+        .build
+        .iter()
+        .flat_map(|base| base.packages())
+        .map(str::to_string)
+        .collect())
 }
