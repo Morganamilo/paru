@@ -71,7 +71,9 @@ pub async fn print_upgrade_list(config: &mut Config) -> Result<i32> {
                 if !config.mode.pkgbuild() {
                     return true;
                 }
-                let local_pkg = db.pkg(target).unwrap();
+                let Ok(local_pkg) = db.pkg(target) else {
+                    return false;
+                };
 
                 if let Some((base, _pkg)) = config.pkgbuild_repos.pkg(config, target)
                     && alpm::Version::new(&*base.srcinfo.version()) > local_pkg.version()
@@ -112,7 +114,9 @@ pub async fn print_upgrade_list(config: &mut Config) -> Result<i32> {
                 filter_devel_updates(config, &mut cache, &devel.updates).await?;
 
             for target in aur {
-                let local_pkg = db.pkg(target).unwrap();
+                let Ok(local_pkg) = db.pkg(target) else {
+                    continue;
+                };
                 if let Some(pkg) = cache.get(target) {
                     let devel = devel.iter().any(|d| d.pkg == pkg.name);
 
