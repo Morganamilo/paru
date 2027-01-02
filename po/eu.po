@@ -1,0 +1,1249 @@
+# SOME DESCRIPTIVE TITLE.
+# Copyright (C) YEAR THE paru'S COPYRIGHT HOLDER
+# This file is distributed under the same license as the paru package.
+# FIRST AUTHOR <EMAIL@ADDRESS>, YEAR.
+#
+msgid ""
+msgstr ""
+"Project-Id-Version: paru  2.2.0\n"
+"Report-Msgid-Bugs-To: https://github.com/Morganamilo/paru\n"
+"POT-Creation-Date: 2026-11-13 22:58+0000\n"
+"PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
+"Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
+"Language-Team: LANGUAGE <LL@li.org>\n"
+"Language: eu\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"Plural-Forms: nplurals=2; plural=(n != 1);\n"
+
+#: src/clean.rs:37
+msgid "Do you want to clean ALL AUR packages from cache?"
+msgstr "AUR pakete GUZTIAK cachetik garbitu nahi dituzu?"
+
+#: src/clean.rs:39
+msgid "Do you want to clean all other AUR packages from cache?"
+msgstr "Gainerako AUR pakete guztiak cachetik garbitu nahi dituzu?"
+
+#: src/clean.rs:42
+msgid "Clone Directory: {}"
+msgstr "Klonaketa-direktorioa: {}"
+
+#: src/clean.rs:48
+msgid "\n"
+"Diff Directory: {}"
+msgstr ""
+"\n"
+"Diff-direktorioa: {}"
+
+#: src/clean.rs:50
+msgid "Do you want to remove all saved diffs?"
+msgstr "Gordetako diff guztiak kendu nahi dituzu?"
+
+#: src/clean.rs:66
+msgid "can't open diff dir: {}"
+msgstr "ezin da diff-direktorioa ireki: {}"
+
+#: src/clean.rs:77 src/clean.rs:181
+msgid "could not remove '{}'"
+msgstr "ezin izan da hau kendu: '{}'"
+
+#: src/clean.rs:96
+msgid "can't open clone dir: {}"
+msgstr "ezin da klonaketa-direktorioa ireki: {}"
+
+#: src/clean.rs:142
+msgid "could not parse .SRCINFO for '{}'"
+msgstr "ezin izan da .SRCINFO analizatu honetarako: '{}'"
+
+#: src/command_line.rs:134
+msgid "option {} expects a value"
+msgstr "{} aukerak balio bat behar du"
+
+#: src/command_line.rs:165 src/command_line.rs:392
+msgid "option {} does not allow a value"
+msgstr "{} aukerak ez du baliorik onartzen"
+
+#: src/command_line.rs:383
+msgid "unknown option --{}"
+msgstr "--{} aukera ezezaguna"
+
+#: src/command_line.rs:386
+msgid "unknown option -{}"
+msgstr "-{} aukera ezezaguna"
+
+#: src/completion.rs:33 src/search.rs:179 src/sync.rs:118
+msgid "failed to decode package list"
+msgstr "ezin izan da pakete-zerrenda deskodetu"
+
+#: src/completion.rs:42
+msgid "failed to open cache file '{}'"
+msgstr "ezin izan da cache-fitxategi hau ireki: '{}'"
+
+#: src/completion.rs:90
+msgid "could not update aur cache"
+msgstr "ezin izan da aur cachea eguneratu"
+
+#: src/config.rs:179
+msgid "invalid value '{val}' for key '{key}', expected: {exp}"
+msgstr "'{val}' balio baliogabea '{key}' gakoarentzat, espero zena: {exp}"
+
+#: src/config.rs:347
+msgid "unknown mode {}"
+msgstr "modu ezezaguna: {}"
+
+#: src/config.rs:582
+msgid "section can not be called {}"
+msgstr "atal baten izena ezin da {} izan"
+
+#: src/config.rs:616
+msgid "failed to find cache directory"
+msgstr "ezin izan da cache-direktorioa aurkitu"
+
+#: src/config.rs:619
+msgid "failed to find config directory"
+msgstr "ezin izan da konfigurazio-direktorioa aurkitu"
+
+#: src/config.rs:623
+msgid "failed to find state directory"
+msgstr "ezin izan da egoera-direktorioa aurkitu"
+
+#: src/config.rs:669
+msgid "config file '{}' does not exist"
+msgstr "'{}' konfigurazio-fitxategia ez da existitzen"
+
+#: src/config.rs:718
+msgid "only one operation may be used at a time"
+msgstr "eragiketa bat bakarrik erabil daiteke aldi berean"
+
+#: src/config.rs:833
+msgid "no local repo named {}"
+msgstr "ez dago {} izeneko biltegi lokalik"
+
+#: src/config.rs:859
+msgid "can not find local repo '{}' in pacman.conf"
+msgstr "ezin da '{}' biltegi lokala aurkitu pacman.conf fitxategian"
+
+#: src/config.rs:901
+msgid "failed to initialize alpm: root={} dbpath={}"
+msgstr "ezin izan da alpm hasieratu: root={} dbpath={}"
+
+#: src/config.rs:976 src/config.rs:1138
+msgid "value can not be empty for key '{}'"
+msgstr "balioa ezin da hutsik egon gako honetarako: '{}'"
+
+#: src/config.rs:992
+msgid "key '{}' does not belong to a section"
+msgstr "'{}' gakoa ez dago atal batean"
+
+#: src/config.rs:1006 src/config.rs:1023 src/config.rs:1025 src/config.rs:1039
+msgid "key can not be empty"
+msgstr "gakoa ezin da hutsik egon"
+
+#: src/config.rs:1016
+msgid "error: unknown option '{}' in repo"
+msgstr "errorea: '{}' aukera ezezaguna biltegian"
+
+#: src/config.rs:1026
+msgid "key can not contain null bytes"
+msgstr "gakoak ezin du byte nulurik izan"
+
+#: src/config.rs:1029
+msgid "value can not contain null bytes"
+msgstr "balioak ezin du byte nulurik izan"
+
+#: src/config.rs:1064
+msgid "error: unknown option '{}' in section [bin]"
+msgstr "errorea: '{}' aukera ezezaguna atal honetan: [bin]"
+
+#: src/config.rs:1192
+msgid "error: unknown option '{}' in section [options]"
+msgstr "errorea: '{}' aukera ezezaguna atal honetan: [options]"
+
+#: src/config.rs:1197
+msgid "option '{}' does not take a value"
+msgstr "'{}' aukerak ez du baliorik hartzen"
+
+#: src/config.rs:1229 src/resolver.rs:133
+msgid "There are {n} providers available for {pkg}:"
+msgstr "{n} hornitzaile daude eskuragarri {pkg} paketearentzat:"
+
+#: src/config.rs:1243 src/info.rs:90 src/info.rs:195 src/info.rs:229 src/resolver.rs:99 src/resolver.rs:141
+msgid "Repository"
+msgstr "Biltegia"
+
+#: src/config.rs:1269
+msgid "  failed to sync {}"
+msgstr "  ezin izan da {} sinkronizatu"
+
+#: src/config.rs:1286 src/config.rs:1292
+msgid "invalid release age '{}'"
+msgstr "argitalpen-adin baliogabea: '{}'"
+
+#: src/config.rs:1297
+msgid "release age '{}' is too large"
+msgstr "'{}' argitalpen-adina handiegia da"
+
+#: src/devel.rs:141 src/download.rs:207
+msgid "Querying AUR..."
+msgstr "AUR kontsultatzen..."
+
+#: src/devel.rs:170 src/install.rs:198
+msgid "failed to parse srcinfo for '{}'"
+msgstr "ezin izan da srcinfo analizatu honetarako: '{}'"
+
+#: src/devel.rs:186
+msgid "Looking for devel repos..."
+msgstr "devel biltegiak bilatzen..."
+
+#: src/devel.rs:195
+msgid "failed to save devel info"
+msgstr "ezin izan da devel informazioa gorde"
+
+#: src/devel.rs:203
+msgid "failed to create state directory: {}"
+msgstr "ezin izan da egoera-direktorioa sortu: {}"
+
+#: src/devel.rs:218
+msgid "failed to create temporary file: {}"
+msgstr "ezin izan da aldi baterako fitxategia sortu: {}"
+
+#: src/devel.rs:223
+msgid "failed to write to temporary file: {}"
+msgstr "ezin izan da aldi baterako fitxategian idatzi: {}"
+
+#: src/devel.rs:229
+msgid "failed to rename '{temp}' to '{devel_toml}'"
+msgstr "ezin izan da '{temp}' '{devel_toml}' izenez aldatu"
+
+#: src/devel.rs:494
+msgid "package does not have an update"
+msgstr "paketeak ez du eguneraketarik"
+
+#: src/devel.rs:540
+msgid "failed to lookup: {}"
+msgstr "bilaketak huts egin du: {}"
+
+#: src/devel.rs:568
+msgid "invalid toml: {}"
+msgstr "toml baliogabea: {}"
+
+#: src/download.rs:100
+msgid "packages not in the AUR: "
+msgstr "AURen ez dauden paketeak: "
+
+#: src/download.rs:111
+msgid "marked out of date: "
+msgstr "zaharkitu gisa markatuak: "
+
+#: src/download.rs:122
+msgid "orphans: "
+msgstr "umezurtzak: "
+
+#: src/download.rs:260
+msgid "downloading: {pkg}"
+msgstr "deskargatzen: {pkg}"
+
+#: src/download.rs:279 src/download.rs:636 src/info.rs:60 src/info.rs:185 src/query.rs:49
+msgid "package '{}' was not found"
+msgstr "ez da '{}' paketea aurkitu"
+
+#: src/download.rs:292
+msgid "invalid package base '{}'"
+msgstr "pakete-oinarri baliogabea: '{}'"
+
+#: src/download.rs:300
+msgid "duplicate PKGBUILD: {}"
+msgstr "PKGBUILD bikoiztua: {}"
+
+#: src/download.rs:322
+msgid "copy destination for '{}' overlaps a source directory"
+msgstr "'{}'(r)en kopia-helmuga iturburu-direktorio batekin gainjartzen da"
+
+#: src/download.rs:338
+msgid "package '{}' exists but has no PKGBUILD -- skipping"
+msgstr "'{}' paketea existitzen da baina ez du PKGBUILDrik -- saltatzen"
+
+#: src/download.rs:371
+msgid "Downloading PKGBUILDs..."
+msgstr "PKGBUILDak deskargatzen..."
+
+#: src/download.rs:375
+msgid " PKGBUILDs up to date"
+msgstr " PKGBUILDak eguneratuta daude"
+
+#: src/exec.rs:68
+msgid "failed to run:"
+msgstr "ezin izan da exekutatu:"
+
+#: src/exec.rs:170
+msgid "Pacman is currently in use, please wait..."
+msgstr "Pacman erabiltzen ari dira une honetan. Itxaron, mesedez..."
+
+#: src/fmt.rs:25 src/info.rs:280 src/search.rs:306 src/search.rs:371
+msgid "None"
+msgstr "Bat ere ez"
+
+#: src/fmt.rs:292
+msgid "Repo"
+msgstr "Biltegia"
+
+#: src/fmt.rs:299
+msgid "Repo Make"
+msgstr "Biltegiko eraikuntza"
+
+#: src/fmt.rs:319
+msgid "Pkgbuilds Make"
+msgstr "Pkgbuilds eraikuntza"
+
+#: src/fmt.rs:321
+msgid "Aur Make"
+msgstr "AUR eraikuntza"
+
+#: src/fmt.rs:363
+msgid "Repo ({})"
+msgstr "Biltegia ({})"
+
+#: src/fmt.rs:371
+msgid "Old Version"
+msgstr "Bertsio zaharra"
+
+#: src/fmt.rs:372
+msgid "New Version"
+msgstr "Bertsio berria"
+
+#: src/fmt.rs:373
+msgid "Make Only"
+msgstr "Eraikitzeko soilik"
+
+#: src/fmt.rs:374
+msgid "Yes"
+msgstr "Bai"
+
+#: src/fmt.rs:375 src/info.rs:226
+msgid "No"
+msgstr "Ez"
+
+#: src/fmt.rs:464
+msgid "insufficient columns available for table display"
+msgstr "ez dago zutabe nahikorik taula bistaratzeko"
+
+#: src/help.rs:4
+msgid "Usage:"
+msgstr "Erabilera:"
+
+#: src/help.rs:5
+msgid "    paru"
+msgstr "    paru"
+
+#: src/help.rs:6
+msgid "    paru <operation> [...]"
+msgstr "    paru <eragiketa> [...]"
+
+#: src/help.rs:7
+msgid "    paru <package(s)>"
+msgstr "    paru <paketea(k)>"
+
+#: src/help.rs:9
+msgid "Pacman operations:"
+msgstr "Pacman eragiketak:"
+
+#: src/help.rs:10
+msgid "    paru {-h --help}"
+msgstr "    paru {-h --help}"
+
+#: src/help.rs:11
+msgid "    paru {-V --version}"
+msgstr "    paru {-V --version}"
+
+#: src/help.rs:12
+msgid "    paru {-D --database}    <options> <package(s)>"
+msgstr "    paru {-D --database}    <aukerak> <paketea(k)>"
+
+#: src/help.rs:13
+msgid "    paru {-F --files}       [options] [package(s)]"
+msgstr "    paru {-F --files}       [aukerak] [paketea(k)]"
+
+#: src/help.rs:14
+msgid "    paru {-Q --query}       [options] [package(s)]"
+msgstr "    paru {-Q --query}       [aukerak] [paketea(k)]"
+
+#: src/help.rs:15
+msgid "    paru {-R --remove}      [options] <package(s)>"
+msgstr "    paru {-R --remove}      [aukerak] <paketea(k)>"
+
+#: src/help.rs:16
+msgid "    paru {-S --sync}        [options] [package(s)]"
+msgstr "    paru {-S --sync}        [aukerak] [paketea(k)]"
+
+#: src/help.rs:17
+msgid "    paru {-T --deptest}     [options] [package(s)]"
+msgstr "    paru {-T --deptest}     [aukerak] [paketea(k)]"
+
+#: src/help.rs:18
+msgid "    paru {-U --upgrade}     [options] [file(s)]"
+msgstr "    paru {-U --upgrade}     [aukerak] [fitxategia(k)]"
+
+#: src/help.rs:20
+msgid "New operations:"
+msgstr "Eragiketa berriak:"
+
+#: src/help.rs:21
+msgid "    paru {-P --show}        [options]"
+msgstr "    paru {-P --show}        [aukerak]"
+
+#: src/help.rs:22
+msgid "    paru {-G --getpkgbuild} [package(s)]"
+msgstr "    paru {-G --getpkgbuild} [paketea(k)]"
+
+#: src/help.rs:23
+msgid "    paru {-B --build}       [dir(s)]"
+msgstr "    paru {-B --build}       [direktorioa(k)]"
+
+#: src/help.rs:25
+msgid "If no arguments are provided 'paru -Syu' will be performed"
+msgstr "Argumenturik ematen ez bada, 'paru -Syu' exekutatuko da"
+
+#: src/help.rs:27
+msgid "Options without operation:"
+msgstr "Eragiketarik gabeko aukerak:"
+
+#: src/help.rs:28
+msgid "    -c --clean            Remove unneeded dependencies"
+msgstr "    -c --clean            Behar ez diren mendekotasunak kendu"
+
+#: src/help.rs:29
+msgid "       --gendb            Generates development package DB used for updating"
+msgstr "       --gendb            Eguneratzeko erabiltzen den garapen-paketeen DBa sortzen du"
+
+#: src/help.rs:31
+msgid "New options:"
+msgstr "Aukera berriak:"
+
+#: src/help.rs:32
+msgid "       --repo              Assume targets are from the repositories"
+msgstr "       --repo              Suposatu helburuak biltegietakoak direla"
+
+#: src/help.rs:33
+msgid "       --pkgbuilds         Assume targets are from pkgbuild repositories"
+msgstr "       --pkgbuilds         Suposatu helburuak pkgbuild biltegietakoak direla"
+
+#: src/help.rs:34
+msgid "    -a --aur               Assume targets are from the AUR"
+msgstr "    -a --aur               Suposatu helburuak AURekoak direla"
+
+#: src/help.rs:35
+msgid "    --mode      <mode>     Sets where paru looks for targets"
+msgstr "    --mode      <modua>    Paruk helburuak non bilatzen dituen ezartzen du"
+
+#: src/help.rs:37
+msgid "    --interactive          Enable interactive package selection for -S, -R, -Ss and -Qs"
+msgstr "    --interactive          Gaitu pakete-hautaketa interaktiboa -S, -R, -Ss eta -Qs eragiketetarako"
+
+#: src/help.rs:39
+msgid "    --aururl    <url>      Set an alternative AUR URL"
+msgstr "    --aururl    <url>      Ezarri AUR URL alternatibo bat"
+
+#: src/help.rs:40
+msgid "    --aurrpcur  <url>      Set an alternative URL for the AUR /rpc endpoint"
+msgstr "    --aurrpcur  <url>      Ezarri URL alternatibo bat AURen /rpc amaiera-punturako"
+
+#: src/help.rs:41
+msgid "    --clonedir  <dir>      Directory used to download and run PKGBUILDs"
+msgstr "    --clonedir  <dir>      PKGBUILDak deskargatzeko eta exekutatzeko erabiltzen den direktorioa"
+
+#: src/help.rs:43
+msgid "    --makepkg   <file>     makepkg command to use"
+msgstr "    --makepkg   <file>     Erabiliko den makepkg komandoa"
+
+#: src/help.rs:44
+msgid "    --mflags    <flags>    Pass arguments to makepkg"
+msgstr "    --mflags    <flags>    Pasatu argumentuak makepkg-ri"
+
+#: src/help.rs:45
+msgid "    --pacman    <file>     pacman command to use"
+msgstr "    --pacman    <file>     Erabiliko den pacman komandoa"
+
+#: src/help.rs:46
+msgid "    --git       <file>     git command to use"
+msgstr "    --git       <file>     Erabiliko den git komandoa"
+
+#: src/help.rs:47
+msgid "    --gitflags  <flags>    Pass arguments to git"
+msgstr "    --gitflags  <flags>    Pasatu argumentuak git-i"
+
+#: src/help.rs:48
+msgid "    --sudo      <file>     sudo command to use"
+msgstr "    --sudo      <file>     Erabiliko den sudo komandoa"
+
+#: src/help.rs:49
+msgid "    --sudoflags <flags>    Pass arguments to sudo"
+msgstr "    --sudoflags <flags>    Pasatu argumentuak sudo-ri"
+
+#: src/help.rs:50
+msgid "    --pkgctl    <file>     pkgctl command to use"
+msgstr "    --pkgctl    <file>     Erabiliko den pkgctl komandoa"
+
+#: src/help.rs:51
+msgid "    --bat       <file>     bat command to use"
+msgstr "    --bat       <file>     Erabiliko den bat komandoa"
+
+#: src/help.rs:52
+msgid "    --batflags  <flags>    Pass arguments to bat"
+msgstr "    --batflags  <flags>    Pasatu argumentuak bat-i"
+
+#: src/help.rs:53
+msgid "    --gpg       <file>     gpg command to use"
+msgstr "    --gpg       <file>     Erabiliko den gpg komandoa"
+
+#: src/help.rs:54
+msgid "    --gpgflags  <flags>    Pass arguments to gpg"
+msgstr "    --gpgflags  <flags>    Pasatu argumentuak gpg-ri"
+
+#: src/help.rs:55
+msgid "    --fm        <file>     File manager to use for PKGBUILD review"
+msgstr "    --fm        <file>     PKGBUILDak berrikusteko erabiliko den fitxategi-kudeatzailea"
+
+#: src/help.rs:56
+msgid "    --fmflags   <flags>    Pass arguments to file manager"
+msgstr "    --fmflags   <flags>    Pasatu argumentuak fitxategi-kudeatzaileari"
+
+#: src/help.rs:58
+msgid "    --completioninterval   <n> Time in days to refresh completion cache"
+msgstr "    --completioninterval   <n> Osatze-cachea freskatzeko denbora egunetan"
+
+#: src/help.rs:59
+msgid "    --sortby    <field>    Sort AUR results by a specific field during search"
+msgstr "    --sortby    <field>    Bilaketan, AUR emaitzak eremu jakin baten arabera ordenatu"
+
+#: src/help.rs:60
+msgid "    --searchby  <field>    Search for packages using a specified field"
+msgstr "    --searchby  <field>    Paketeak zehaztutako eremu baten bidez bilatu"
+
+#: src/help.rs:61
+msgid "    --limit     <limit>    Limits the number of items returned in a search"
+msgstr "    --limit     <limit>    Bilaketa batean itzultzen diren elementuen kopurua mugatzen du"
+
+#: src/help.rs:62
+msgid "    -x --regex             Enable regex for aur search"
+msgstr "    -x --regex             Gaitu regex aur bilaketetan"
+
+#: src/help.rs:64
+msgid "    --skipreview           Skip the review process"
+msgstr "    --skipreview           Saltatu berrikuspen-prozesua"
+
+#: src/help.rs:65
+msgid "    --review               Don't skip the review process"
+msgstr "    --review               Ez saltatu berrikuspen-prozesua"
+
+#: src/help.rs:66
+msgid "    --[no]upgrademenu      Show interactive menu to skip upgrades"
+msgstr "    --[no]upgrademenu      Erakutsi menu interaktiboa eguneraketak saltatzeko"
+
+#: src/help.rs:67
+msgid "    --[no]removemake       Remove makedepends after install"
+msgstr "    --[no]removemake       Kendu makedepends instalatu ondoren"
+
+#: src/help.rs:68
+msgid "    --[no]cleanafter       Remove package sources after install"
+msgstr "    --[no]cleanafter       Kendu paketeen iturburuak instalatu ondoren"
+
+#: src/help.rs:69
+msgid "    --[no]rebuild          Always build target packages"
+msgstr "    --[no]rebuild          Eraiki beti helburuko paketeak"
+
+#: src/help.rs:70
+msgid "    --[no]redownload       Always download PKGBUILDs of targets"
+msgstr "    --[no]redownload       Deskargatu beti helburuen PKGBUILDak"
+
+#: src/help.rs:72
+msgid "    --[no]pgpfetch         Prompt to import PGP keys from PKGBUILDs"
+msgstr "    --[no]pgpfetch         Galdetu PKGBUILDetako PGP gakoak inportatu nahi diren"
+
+#: src/help.rs:73
+msgid "    --[no]useask           Automatically resolve conflicts using pacman's ask flag"
+msgstr "    --[no]useask           Ebatzi gatazkak automatikoki pacmanen ask banderarekin"
+
+#: src/help.rs:74
+msgid "    --[no]savechanges      Commit changes to pkgbuilds made during review"
+msgstr "    --[no]savechanges      Egin commit berrikuspenean pkgbuildetan egindako aldaketekin"
+
+#: src/help.rs:75
+msgid "    --[no]newsonupgrade    Print new news during sysupgrade"
+msgstr "    --[no]newsonupgrade    Inprimatu albiste berriak sysupgrade garaian"
+
+#: src/help.rs:76
+msgid "    --[no]combinedupgrade  Refresh then perform the repo and AUR upgrade together"
+msgstr "    --[no]combinedupgrade  Freskatu eta gero biltegiko eta AUReko eguneraketa batera egin"
+
+#: src/help.rs:77
+msgid "    --[no]batchinstall     Build multiple AUR packages then install them together"
+msgstr "    --[no]batchinstall     Eraiki AUR pakete anitz eta gero instalatu batera"
+
+#: src/help.rs:78
+msgid "    --[no]provides         Look for matching providers when searching for packages"
+msgstr "    --[no]provides         Bilatu bat datozen hornitzaileak paketeak bilatzean"
+
+#: src/help.rs:79
+msgid "    --[no]devel            Check development packages during sysupgrade"
+msgstr "    --[no]devel            Egiaztatu garapen-paketeak sysupgrade garaian"
+
+#: src/help.rs:80
+msgid "    --[no]installdebug     Also install debug packages when a package provides them"
+msgstr "    --[no]installdebug     Instalatu baita debug paketeak ere, pakete batek eskaintzen dituenean"
+
+#: src/help.rs:81
+msgid "    --[no]sudoloop         Loop sudo calls in the background to avoid timeout"
+msgstr "    --[no]sudoloop         Errepikatu sudo deiak atzeko planoan denbora-muga saihesteko"
+
+#: src/help.rs:82
+msgid "    --[no]chroot           Build packages in a chroot"
+msgstr "    --[no]chroot           Eraiki paketeak chroot batean"
+
+#: src/help.rs:83
+msgid "    --[no]failfast         Exit as soon as building an AUR package fails"
+msgstr "    --[no]failfast         Irten AUR pakete bat eraikitzeak huts egin bezain laster"
+
+#: src/help.rs:84
+msgid "    --[no]keepsrc          Keep src/ and pkg/ dirs after building packages"
+msgstr "    --[no]keepsrc          Mantendu src/ eta pkg/ direktorioak paketeak eraiki ondoren"
+
+#: src/help.rs:85
+msgid "    --[no]sign             Sign packages with gpg"
+msgstr "    --[no]sign             Sinatu paketeak gpg-rekin"
+
+#: src/help.rs:86
+msgid "    --[no]signdb           Sign databases with gpg"
+msgstr "    --[no]signdb           Sinatu datu-baseak gpg-rekin"
+
+#: src/help.rs:87
+msgid "    --[no]localrepo        Build packages into a local repo"
+msgstr "    --[no]localrepo        Eraiki paketeak biltegi lokal batean"
+
+#: src/help.rs:88
+msgid "    --nocheck              Don't resolve checkdepends or run the check function"
+msgstr "    --nocheck              Ez ebatzi checkdepends eta ez exekutatu check funtzioa"
+
+#: src/help.rs:90
+msgid "    --rootchrootpkgs       Packages to install in the root chroot (default: base-devel)"
+msgstr "    --rootchrootpkgs       Root chroot-ean instalatu beharreko paketeak (lehenetsia: base-devel)"
+
+#: src/help.rs:92
+msgid "    --develsuffixes        Suffixes used to decide if a package is a devel package"
+msgstr "    --develsuffixes        Pakete bat devel paketea den erabakitzeko erabiltzen diren atzizkiak"
+
+#: src/help.rs:93
+msgid "    --ignoredevel          Ignore devel upgrades for specified packages"
+msgstr "    --ignoredevel          Ez ikusi egin devel eguneraketei zehaztutako paketeetan"
+
+#: src/help.rs:94
+msgid "    --minimumreleaseage <duration>  Minimum age of AUR package changes"
+msgstr "    --minimumreleaseage <duration>  AUR paketeen aldaketen gutxieneko adina"
+
+#: src/help.rs:95
+msgid "    --nominimumreleaseage          Disable the minimum release age check"
+msgstr "    --nominimumreleaseage          Desgaitu gutxieneko argitalpen-adinaren egiaztapena"
+
+#: src/help.rs:96
+msgid "    --minimumreleaseageexclude <packages>  Exempt packages from the age check"
+msgstr "    --minimumreleaseageexclude <packages>  Salbuetsi paketeak adin-egiaztapenetik"
+
+#: src/help.rs:97
+msgid "    --bottomup             Shows AUR's packages first and then repository's"
+msgstr "    --bottomup             AUReko paketeak lehenik eta biltegikoak ondoren erakusten ditu"
+
+#: src/help.rs:98
+msgid "    --topdown              Shows repository's packages first and then AUR's"
+msgstr "    --topdown              Biltegiko paketeak lehenik eta AURekoak ondoren erakusten ditu"
+
+#: src/help.rs:99
+msgid "    --auto                 Use bottom-up ordering for menus, top-down otherwise"
+msgstr "    --auto                 Erabili behetik gorako ordena menuetan, bestela goitik beherakoa"
+
+#: src/help.rs:101
+msgid "show specific options:"
+msgstr "show eragiketaren aukera espezifikoak:"
+
+#: src/help.rs:102
+msgid "    -c --complete         Used for completions"
+msgstr "    -c --complete         Osatzeetarako erabiltzen da"
+
+#: src/help.rs:103
+msgid "    -s --stats            Display system package statistics"
+msgstr "    -s --stats            Erakutsi sistemako paketeen estatistikak"
+
+#: src/help.rs:104
+msgid "    -w --news             Print arch news"
+msgstr "    -w --news             Inprimatu arch albisteak"
+
+#: src/help.rs:106
+msgid "getpkgbuild specific options:"
+msgstr "getpkgbuild eragiketaren aukera espezifikoak:"
+
+#: src/help.rs:107
+msgid "    -p --print            Print pkgbuild to stdout"
+msgstr "    -p --print            Inprimatu pkgbuild stdout-en"
+
+#: src/help.rs:108
+msgid "    -c --comments         Print AUR comments for pkgbuild"
+msgstr "    -c --comments         Inprimatu pkgbuilden AUR iruzkinak"
+
+#: src/help.rs:109
+msgid "    -s --ssh              Clone package using SSH"
+msgstr "    -s --ssh              Klonatu paketea SSH erabiliz"
+
+#: src/help.rs:111
+msgid "Build specific options:"
+msgstr "Build eragiketaren aukera espezifikoak:"
+
+#: src/help.rs:112
+msgid "    -i --install          Install package as well as building"
+msgstr "    -i --install          Eraiki paketea eta instalatu ere bai"
+
+#: src/info.rs:91 src/info.rs:196 src/info.rs:230
+msgid "Name"
+msgstr "Izena"
+
+#: src/info.rs:92 src/info.rs:197 src/info.rs:231
+msgid "Version"
+msgstr "Bertsioa"
+
+#: src/info.rs:93 src/info.rs:198 src/info.rs:232
+msgid "Description"
+msgstr "Deskribapena"
+
+#: src/info.rs:94 src/info.rs:200 src/info.rs:240
+msgid "Groups"
+msgstr "Taldeak"
+
+#: src/info.rs:95 src/info.rs:201 src/info.rs:241
+msgid "Licenses"
+msgstr "Lizentziak"
+
+#: src/info.rs:96 src/info.rs:202 src/info.rs:242
+msgid "Provides"
+msgstr "Hornitzen du"
+
+#: src/info.rs:97 src/info.rs:203 src/info.rs:243
+msgid "Depends On"
+msgstr "Honen menpe dago"
+
+#: src/info.rs:98 src/info.rs:204 src/info.rs:244
+msgid "Make Deps"
+msgstr "Eraikitze-mendekotasunak"
+
+#: src/info.rs:99 src/info.rs:205 src/info.rs:245
+msgid "Check Deps"
+msgstr "Egiaztatze-mendekotasunak"
+
+#: src/info.rs:100 src/info.rs:206 src/info.rs:246
+msgid "Optional Deps"
+msgstr "Mendekotasun aukerakoak"
+
+#: src/info.rs:101 src/info.rs:207 src/info.rs:247
+msgid "Conflicts With"
+msgstr "Honekin gatazkan"
+
+#: src/info.rs:102 src/info.rs:248
+msgid "Maintainer"
+msgstr "Mantentzailea"
+
+#: src/info.rs:103 src/info.rs:249
+msgid "Votes"
+msgstr "Botoak"
+
+#: src/info.rs:104 src/info.rs:250
+msgid "Popularity"
+msgstr "Ospea"
+
+#: src/info.rs:105 src/info.rs:251
+msgid "First Submitted"
+msgstr "Lehen bidalketa"
+
+#: src/info.rs:106 src/info.rs:252
+msgid "Last Modified"
+msgstr "Azken aldaketa"
+
+#: src/info.rs:107 src/info.rs:254
+msgid "Out Of Date"
+msgstr "Zaharkituta"
+
+#: src/info.rs:108 src/info.rs:259
+msgid "ID"
+msgstr "ID"
+
+#: src/info.rs:109 src/info.rs:260
+msgid "Package Base ID"
+msgstr "Pakete-oinarriaren IDa"
+
+#: src/info.rs:110 src/info.rs:261
+msgid "Keywords"
+msgstr "Gako-hitzak"
+
+#: src/info.rs:111 src/info.rs:263
+msgid "Snapshot URL"
+msgstr "Snapshot URLa"
+
+#: src/info.rs:112 src/info.rs:208
+msgid "Path"
+msgstr "Bidea"
+
+#: src/install.rs:166 src/query.rs:48 src/lib.rs:101
+msgid "error:"
+msgstr "errorea:"
+
+#: src/install.rs:167
+msgid "could not get news"
+msgstr "ezin izan dira albisteak lortu"
+
+#: src/install.rs:172 src/install.rs:1123
+msgid "Proceed with installation?"
+msgstr "Instalazioarekin jarraitu?"
+
+#: src/install.rs:202
+msgid "could not find .SRCINFO for '{}'"
+msgstr "ezin izan da .SRCINFO aurkitu honetarako: '{}'"
+
+#: src/install.rs:352
+msgid "could not find package '{pkg}' in package list for '{base}'"
+msgstr "ezin izan da '{pkg}' paketea aurkitu '{base}'(r)en pakete-zerrendan"
+
+#: src/install.rs:440
+msgid "packages failed to build: {}"
+msgstr "paketeen eraikuntzak huts egin du: {}"
+
+#: src/install.rs:508
+msgid "adding {} to the install list"
+msgstr "{} instalazio-zerrendan gehitzen"
+
+#: src/install.rs:538 src/install.rs:553
+msgid "failed to download sources for '{}'"
+msgstr "ezin izan dira pakete honen iturburuak deskargatu: '{}'"
+
+#: src/install.rs:562 src/install.rs:588 src/install.rs:596
+msgid "failed to build '{}'"
+msgstr "ezin izan da hau eraiki: '{}'"
+
+#: src/install.rs:565 src/install.rs:773
+msgid "{}: parsing pkg list..."
+msgstr "{}: pkg zerrenda analizatzen..."
+
+#: src/install.rs:569
+msgid "package list does not match srcinfo"
+msgstr "pakete-zerrenda ez dator bat srcinfo-rekin"
+
+#: src/install.rs:587
+msgid "package list contains different output directories"
+msgstr "pakete-zerrendak irteera-direktorio desberdinak ditu"
+
+#: src/install.rs:603
+msgid "{}-{} is up to date -- skipping build"
+msgstr "{}-{} eguneratuta dago -- eraikuntza saltatzen"
+
+#: src/install.rs:764
+msgid "can't build {base}, deps not satisfied: {deps}"
+msgstr "ezin da {base} eraiki, mendekotasunak ez dira betetzen: {deps}"
+
+#: src/install.rs:829
+msgid "fetching devel info..."
+msgstr "devel informazioa eskuratzen..."
+
+#: src/install.rs:894 src/lib.rs:258
+msgid "no targets specified (use -h for help)"
+msgstr "ez da helbururik zehaztu (erabili -h laguntzarako)"
+
+#: src/install.rs:1003 src/install.rs:1093 src/search.rs:482 src/search.rs:508 src/lib.rs:322
+msgid " there is nothing to do"
+msgstr " ez dago ezer egiteko"
+
+#: src/install.rs:1011
+msgid "Resolving dependencies..."
+msgstr "Mendekotasunak ebazten..."
+
+#: src/install.rs:1072
+msgid "can't install AUR package as root"
+msgstr "ezin da AUR paketerik instalatu root gisa"
+
+#: src/install.rs:1075
+msgid "--downloadonly can't be used for AUR packages"
+msgstr "--downloadonly ezin da AUR paketeekin erabili"
+
+#: src/install.rs:1109
+msgid "Remove make dependencies after install?"
+msgstr "Eraikitze-mendekotasunak kendu instalatu ondoren?"
+
+#: src/install.rs:1120
+msgid "Proceed to review?"
+msgstr "Berrikustera pasa?"
+
+#: src/install.rs:1175
+msgid "no architecture"
+msgstr "arkitekturarik ez"
+
+#: src/install.rs:1189
+msgid "The following packages are not compatible with your architecture:"
+msgstr "Hurrengo paketeak ez dira zure arkitekturarekin bateragarriak:"
+
+#: src/install.rs:1203
+msgid "Would you like to try build them anyway?"
+msgstr "Hala ere eraikitzen saiatu nahi zenuke?"
+
+#: src/install.rs:1336
+msgid "{n} day"
+msgid_plural "{n} days"
+msgstr[0] "{n} egun"
+msgstr[1] "{n} egun"
+
+#: src/install.rs:1339
+msgid "{n} hour"
+msgid_plural "{n} hours"
+msgstr[0] "{n} ordu"
+msgstr[1] "{n} ordu"
+
+#: src/install.rs:1342
+msgid "{n} minute"
+msgid_plural "{n} minutes"
+msgstr[0] "{n} minutu"
+msgstr[1] "{n} minutu"
+
+#: src/install.rs:1344
+msgid "{n} second"
+msgid_plural "{n} seconds"
+msgstr[0] "{n} segundo"
+msgstr[1] "{n} segundo"
+
+#: src/install.rs:1379
+msgid "AUR package '{}' changed while downloading PKGBUILDs; retry the operation"
+msgstr "'{}' AUR paketea aldatu da PKGBUILDak deskargatu bitartean; saiatu eragiketa berriro egiten"
+
+#: src/install.rs:1413
+msgid "updated {} ago"
+msgstr "duela {} eguneratua"
+
+#: src/install.rs:1420
+msgid "the following AUR packages are newer than the minimum release age of {}: {}"
+msgstr "hurrengo AUR paketeak {}(r)en gutxieneko argitalpen-adina baino berriagoak dira: {}"
+
+#: src/install.rs:1425
+msgid "pass --nominimumreleaseage with your operation to override (e.g. paru -Syu --nominimumreleaseage), or add a package to MinimumReleaseAgeExclude"
+msgstr "Gutxieneko argitalpen-adinaren egiaztapena saihesteko, erabili --nominimumreleaseage zure eragiketarekin (adib. paru -Syu --nominimumreleaseage), edo gehitu pakete bat MinimumReleaseAgeExclude zerrendara"
+
+#: src/install.rs:1466
+msgid "duplicate packages: {}"
+msgstr "pakete bikoiztuak: {}"
+
+#: src/install.rs:1470
+msgid "could not find all required packages:"
+msgstr "ezin izan dira beharrezko pakete guztiak aurkitu:"
+
+#: src/install.rs:1482
+msgid "\n"
+"    {missing} (wanted by: {stack})"
+msgstr ""
+"\n"
+"    {missing} (honek eskatua: {stack})"
+
+#: src/install.rs:1496 src/install.rs:2709
+msgid "{}-{} is up to date -- skipping"
+msgstr "{}-{} eguneratuta dago -- saltatzen"
+
+#: src/install.rs:1547
+msgid "Calculating conflicts..."
+msgstr "Gatazkak kalkulatzen..."
+
+#: src/install.rs:1558
+msgid "Calculating inner conflicts..."
+msgstr "Barne-gatazkak kalkulatzen..."
+
+#: src/install.rs:1567
+msgid "Inner conflicts found:"
+msgstr "Barne-gatazkak aurkitu dira:"
+
+#: src/install.rs:1569
+msgid "Conflicts found:"
+msgstr "Gatazkak aurkitu dira:"
+
+#: src/install.rs:1576
+msgid "Conflicting packages will have to be confirmed manually"
+msgstr "Gatazkan dauden paketeak eskuz berretsi beharko dira"
+
+#: src/install.rs:1580
+msgid "can not install conflicting packages with --noconfirm"
+msgstr "ezin dira gatazkan dauden paketeak instalatu --noconfirm erabiliz"
+
+#: src/install.rs:1837 src/install.rs:1866 src/install.rs:1968 src/install.rs:1988
+msgid "repo {} changed after review; review it again"
+msgstr "{} biltegia aldatu da berrikuspenaren ondoren; berrikusi berriro"
+
+#: src/install.rs:2102
+msgid "failed to execute file manager: {}"
+msgstr "ezin izan da fitxategi-kudeatzailea exekutatu: {}"
+
+#: src/install.rs:2105
+msgid "file manager '{}' did not execute successfully"
+msgstr "'{}' fitxategi-kudeatzailea ez da behar bezala exekutatu"
+
+#: src/install.rs:2151 src/install.rs:2183
+msgid "failed to open: {}"
+msgstr "ezin izan da ireki: {}"
+
+#: src/install.rs:2172
+msgid "directory: {}"
+msgstr "direktorioa: {}"
+
+#: src/install.rs:2197 src/install.rs:2239
+msgid "binary file: {}"
+msgstr "fitxategi bitarra: {}"
+
+#: src/install.rs:2287 src/install.rs:2377
+msgid "Accept changes?"
+msgstr "Aldaketak onartu?"
+
+#: src/install.rs:2336
+msgid "Paging with less. Press 'q' to quit or 'h' for help."
+msgstr "less bidez orrikatzen. Sakatu 'q' irteteko edo 'h' laguntzarako."
+
+#: src/install.rs:2374
+msgid "Press 'q' to finish reviewing and continue, 'h' for help"
+msgstr "Sakatu 'q' berrikuspena amaitu eta jarraitzeko, 'h' laguntzarako"
+
+#: src/install.rs:2381
+msgid " nothing new to review"
+msgstr " ez dago berrikusteko ezer berririk"
+
+#: src/install.rs:2657
+msgid "can't find package name in packagelist: {}"
+msgstr "ezin da pakete-izena aurkitu pakete-zerrendan: {}"
+
+#: src/install.rs:2729
+msgid "Signing packages..."
+msgstr "Paketeak sinatzen..."
+
+#: src/install.rs:2760
+msgid "{}-{} is up to date -- skipping install"
+msgstr "{}-{} eguneratuta dago -- instalazioa saltatzen"
+
+#: src/keys.rs:58
+msgid "keys need to be imported:"
+msgstr "gakoak inportatu behar dira:"
+
+#: src/keys.rs:63
+msgid "     {key} wanted by: {base}"
+msgstr "     {key} honek eskatua: {base}"
+
+#: src/news.rs:55
+msgid "No Date "
+msgstr "Datarik ez "
+
+#: src/news.rs:58
+msgid "No Title"
+msgstr "Izenburugabea"
+
+#: src/news.rs:67
+msgid "no new news"
+msgstr "albiste berririk ez"
+
+#: src/pkgbuild.rs:100
+msgid "repo {} does not have a URL or Path"
+msgstr "{} biltegiak ez du URLrik edo biderik"
+
+#: src/pkgbuild.rs:170
+msgid "repo {} not downloaded (use -Sy --pkgbuilds to download)"
+msgstr "{} biltegia ez dago deskargatuta (erabili -Sy --pkgbuilds deskargatzeko)"
+
+#: src/pkgbuild.rs:182 src/pkgbuild.rs:409
+msgid "repo {} has unreviewed changes (use -Sy --pkgbuilds to review)"
+msgstr "{} biltegiak berrikusi gabeko aldaketak ditu (erabili -Sy --pkgbuilds berrikusteko)"
+
+#: src/pkgbuild.rs:269
+msgid "Generating .SRCINFO for {repo}/{dir}..."
+msgstr "{repo}/{dir}(r)en .SRCINFO sortzen..."
+
+#: src/pkgbuild.rs:347
+msgid "failed to parse srcinfo \"{}\""
+msgstr "ezin izan da srcinfo hau analizatu: \"{}\""
+
+#: src/pkgbuild.rs:453
+msgid "Downloading PKGBUILD Repos..."
+msgstr "PKGBUILD biltegiak deskargatzen..."
+
+#: src/pkgbuild.rs:517
+msgid "failed to parse srcinfo generated by makepkg"
+msgstr "ezin izan da makepkg-ek sortutako srcinfo analizatu"
+
+#: src/query.rs:156
+msgid " [ignored]"
+msgstr " [ez ikusi eginda]"
+
+#: src/repo.rs:252
+msgid "failed to get current exe"
+msgstr "ezin izan da uneko exekutagarria lortu"
+
+#: src/repo.rs:297
+msgid "syncing local databases..."
+msgstr "datu-base lokalak sinkronizatzen..."
+
+#: src/repo.rs:303
+msgid "  nothing to do"
+msgstr "  ez dago ezer egiteko"
+
+#: src/repo.rs:334
+msgid "there is nothing to do"
+msgstr "ez dago ezer egiteko"
+
+#: src/repo.rs:340
+msgid "Packages"
+msgstr "Paketeak"
+
+#: src/repo.rs:353
+msgid "Proceed with removal?"
+msgstr "Kentzearekin jarraitu?"
+
+#: src/repo.rs:414
+msgid " [installed: {}]"
+msgstr " [instalatuta: {}]"
+
+#: src/repo.rs:416 src/sync.rs:149
+msgid " [installed]"
+msgstr " [instalatuta]"
+
+#: src/search.rs:41
+msgid "aur search failed"
+msgstr "aur bilaketak huts egin du"
+
+#: src/search.rs:296 src/search.rs:357 src/search.rs:433
+msgid "[installed: {}]"
+msgstr "[instalatuta: {}]"
+
+#: src/search.rs:300 src/search.rs:361 src/search.rs:437
+msgid "[installed]"
+msgstr "[instalatuta]"
+
+#: src/search.rs:350
+msgid "[out-of-date: {}]"
+msgstr "[zaharkituta: {}]"
+
+#: src/search.rs:368
+msgid "[orphaned]"
+msgstr "[umezurtza]"
+
+#: src/search.rs:523
+msgid "no packages match search"
+msgstr "ez dago bilaketarekin bat datorren paketerik"
+
+#: src/search.rs:561
+msgid "Packages to install (eg: 1 2 3, 1-3):"
+msgstr "Instalatu beharreko paketeak (adib.: 1 2 3, 1-3):"
+
+#: src/search.rs:563
+msgid "Select packages (eg: 1 2 3, 1-3):"
+msgstr "Hautatu paketeak (adib.: 1 2 3, 1-3):"
+
+#: src/stats.rs:90
+msgid "Total installed packages: {}"
+msgstr "Instalatutako paketeak guztira: {}"
+
+#: src/stats.rs:94
+msgid "Aur packages: {}"
+msgstr "AUR paketeak: {}"
+
+#: src/stats.rs:98
+msgid "Repo packages: {}"
+msgstr "Biltegiko paketeak: {}"
+
+#: src/stats.rs:102
+msgid "Explicitly installed packages: {}"
+msgstr "Esplizituki instalatutako paketeak: {}"
+
+#: src/stats.rs:106
+msgid "Total Size occupied by packages: {}"
+msgstr "Paketeek okupatutako tamaina osoa: {}"
+
+#: src/stats.rs:113
+msgid "Ten biggest packages:"
+msgstr "Hamar pakete handienak:"
+
+#: src/upgrade.rs:126
+msgid "Looking for PKGBUILD upgrades..."
+msgstr "PKGBUILD eguneraketak bilatzen..."
+
+#: src/upgrade.rs:134
+msgid "Looking for AUR upgrades..."
+msgstr "AUR eguneraketak bilatzen..."
+
+#: src/upgrade.rs:164
+msgid "Looking for devel upgrades..."
+msgstr "devel eguneraketak bilatzen..."
+
+#: src/upgrade.rs:192 src/upgrade.rs:205 src/upgrade.rs:223 src/upgrade.rs:238
+msgid "warning:"
+msgstr "abisua:"
+
+#: src/upgrade.rs:194 src/upgrade.rs:207 src/upgrade.rs:240
+msgid "{pkg}: ignoring package upgrade ({old} => {new})"
+msgstr "{pkg}: paketearen eguneraketa baztertzen ({old} => {new})"
+
+#: src/upgrade.rs:224
+msgid "{}: skipping devel update check (ignored)"
+msgstr "{}: devel eguneraketa-egiaztapena saltatzen (ez ikusi eginda)"
+
+#: src/upgrade.rs:427
+msgid "Packages to exclude (eg: 1 2 3, 1-3):"
+msgstr "Baztertu beharreko paketeak (adib.: 1 2 3, 1-3):"
+
+#: src/util.rs:95
+msgid "{repo}/{pkg} provides {target}"
+msgstr "{repo}/{pkg}(e)k {target} hornitzen du"
+
+#: src/util.rs:103
+msgid "Install {repo}/{pkg}?"
+msgstr "Instalatu {repo}/{pkg}?"
+
+#: src/util.rs:176
+msgid "[Y/n]:"
+msgstr "[B/e]:"
+
+#: src/util.rs:178
+msgid "[y/N]:"
+msgstr "[b/E]:"
+
+#: src/util.rs:196
+msgid "y"
+msgstr "b"
+
+#: src/util.rs:196
+msgid "yes"
+msgstr "bai"
+
+#: src/util.rs:353
+msgid "Enter a number (default=1): "
+msgstr "Sartu zenbaki bat (lehenetsia=1): "
+
+#: src/util.rs:368
+msgid "invalid number: {}"
+msgstr "zenbaki baliogabea: {}"
+
+#: src/util.rs:378
+msgid "invalid value: {n} is not between 1 and {max}"
+msgstr "balio baliogabea: {n} ez dago 1 eta {max} artean"
+
+#: src/resolver.rs:83
+msgid "There are {} members in group"
+msgstr "{} kide daude taldean"
+
+#: src/resolver.rs:111
+msgid "\n"
+"\n"
+"Enter a selection (default=all): "
+msgstr ""
+"\n"
+"\n"
+"Sartu hautaketa bat (lehenetsia=guztiak): "
+
+#: src/lib.rs:224
+msgid "can not use chroot builds: devtools is not installed"
+msgstr "ezin dira chroot eraikuntzak erabili: devtools ez dago instalatuta"
+
+#: src/lib.rs:331
+msgid "no operation specified (use -h for help)"
+msgstr "ez da eragiketarik zehaztu (erabili -h laguntzarako)"
