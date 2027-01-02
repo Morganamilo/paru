@@ -198,15 +198,25 @@ impl PkgbuildRepo {
             }
         }
 
-        Some(self.for_each_pkgbuild(Vec::new(), |path, data| {
-            if !path.join(".SRCINFO").exists() && !self.can_generate_srcinfo(path) {
-                return;
-            }
-            match self.read_pkg(config, path) {
-                Ok(srcinfo) => data.push(srcinfo),
-                Err(e) => print_error(config.color.error, e),
-            }
-        }))
+        let mut pkgs = Vec::new();
+        if let Err(e) = self.try_for_each_pkgbuild(
+            |path| {
+                if path.join(".SRCINFO").exists() || self.can_generate_srcinfo(path) {
+                    match self.read_pkg(config, path) {
+                        Ok(pkg) => pkgs.push(pkg),
+                        Err(e) => print_error(config.color.error, e),
+                    }
+                }
+            },
+            |e| {
+                print_error(config.color.error, e);
+                Ok(())
+            },
+        ) {
+            print_error(config.color.error, e);
+            return None;
+        }
+        Some(pkgs)
     }
 
     fn reviewed(&self, config: &Config) -> bool {
@@ -244,12 +254,15 @@ impl PkgbuildRepo {
         })
     }
 
-    fn generate_srcinfos(&self, config: &Config) {
-        self.for_each_pkgbuild((), |path, _| {
-            if let Err(e) = self.generate_srcinfo(config, path) {
-                print_error(config.color.error, e);
-            }
-        })
+    fn generate_srcinfos(&self, config: &Config) -> Result<()> {
+        self.try_for_each_pkgbuild(
+            |path| {
+                if let Err(e) = self.generate_srcinfo(config, path) {
+                    print_error(config.color.error, e);
+                }
+            },
+            Err,
+        )
     }
 
     fn generate_srcinfo(&self, config: &Config, path: &Path) -> Result<()> {
@@ -294,56 +307,67 @@ impl PkgbuildRepo {
         );
     }
 
-    fn for_each_pkgbuild<T, F: Fn(&Path, &mut T)>(&self, data: T, f: F) -> T {
-        self.try_for_each_pkgbuild(data, |path, data| {
-            f(path, data);
-            Ok(())
-        })
-        .unwrap()
-    }
-
-    fn try_for_each_pkgbuild<T, F: Fn(&Path, &mut T) -> Result<()>>(
+    fn try_for_each_pkgbuild(
         &self,
-        mut data: T,
-        f: F,
-    ) -> Result<T> {
-        let path = self.path()?;
-        if path.exists() {
-            Self::try_for_each_pkgbuild_internal(&mut data, &f, &path, self.depth)?;
-        }
-        Ok(data)
-    }
-
-    fn try_for_each_pkgbuild_internal<T, F: Fn(&Path, &mut T) -> Result<()>>(
-        data: &mut T,
-        f: &F,
-        path: &Path,
-        depth: u32,
+        mut visit: impl FnMut(&Path),
+        on_error: impl Fn(anyhow::Error) -> Result<()>,
     ) -> Result<()> {
-        if depth == 0 {
+        let path = self.path()?;
+        if self.depth == 0 {
             return Ok(());
         }
+        if let Err(e) = path.metadata() {
+            if e.kind() == std::io::ErrorKind::NotFound
+                && matches!(self.source, RepoSource::Url(_, _))
+            {
+                return Ok(());
+            }
+            return Err(e).with_context(|| path.display().to_string());
+        }
+        Self::visit_pkgbuild_dir(&path, self.depth, &mut visit, &on_error)
+    }
 
-        //log::debug!("for each pkgbuild: {}", path.display());
-
-        if path.join("PKGBUILD").exists() {
-            f(path, data)?;
+    fn visit_pkgbuild_dir(
+        path: &Path,
+        depth: u32,
+        visit: &mut impl FnMut(&Path),
+        on_error: &impl Fn(anyhow::Error) -> Result<()>,
+    ) -> Result<()> {
+        let pkgbuild = path.join("PKGBUILD");
+        match pkgbuild
+            .try_exists()
+            .with_context(|| pkgbuild.display().to_string())
+        {
+            Ok(true) => visit(path),
+            Ok(false) => (),
+            Err(e) => on_error(e)?,
         }
 
         if depth == 1 {
             return Ok(());
         }
 
-        let dir = read_dir(path).context(path.display().to_string())?;
-
+        let dir = match read_dir(path).with_context(|| path.display().to_string()) {
+            Ok(dir) => dir,
+            Err(e) => return on_error(e),
+        };
         for entry in dir {
-            let entry = match entry {
+            let entry = match entry.with_context(|| path.display().to_string()) {
                 Ok(entry) => entry,
-                Err(_) => return Ok(()),
+                Err(e) => {
+                    on_error(e)?;
+                    continue;
+                }
             };
-
-            if entry.file_type()?.is_dir() {
-                Self::try_for_each_pkgbuild_internal(data, f, &entry.path(), depth - 1)?;
+            match entry
+                .file_type()
+                .with_context(|| entry.path().display().to_string())
+            {
+                Ok(kind) if kind.is_dir() => {
+                    Self::visit_pkgbuild_dir(&entry.path(), depth - 1, visit, on_error)?;
+                }
+                Ok(_) => (),
+                Err(e) => on_error(e)?,
             }
         }
 
@@ -526,7 +550,9 @@ impl PkgbuildRepos {
         let all_repos = repos.iter().map(|r| r.name.as_str()).collect::<Vec<_>>();
         merge_reviewed(&self.fetch, &reviewed, &all_repos)?;
 
-        self.repos.iter().for_each(|r| r.generate_srcinfos(config));
+        for repo in &self.repos {
+            repo.generate_srcinfos(config)?;
+        }
         Ok(())
     }
 }
@@ -544,7 +570,11 @@ pub fn read_srcinfo_from_pkgbuild(config: &Config, dir: &Path) -> Result<Srcinfo
 mod tests {
     use super::{PkgbuildRepo, PkgbuildRepos, RepoSource};
     use crate::config::Config;
-    use std::{fs, process::Command};
+    use std::fs::{self, Permissions};
+    use std::io::ErrorKind;
+    use std::os::unix::fs::PermissionsExt;
+    use std::path::Path;
+    use std::process::Command;
 
     #[test]
     fn rejected_repo_is_loaded_and_resolved_after_its_tree_is_accepted() {
@@ -604,5 +634,136 @@ mod tests {
 
         repos.repos[0].path = dir.join("missing");
         assert!(repos.ensure_reviewed(&config).is_ok());
+    }
+
+    fn repo(path: &Path, depth: u32) -> PkgbuildRepo {
+        let mut repo = PkgbuildRepo::new("test".into(), path.into());
+        repo.source = RepoSource::Path(path.into());
+        repo.depth = depth;
+        repo
+    }
+
+    #[test]
+    fn scan_nested_pkgbuilds_with_depth_limit() {
+        let tmp = tempfile::tempdir().unwrap();
+        let root = tmp.path();
+        for path in [
+            root.to_path_buf(),
+            root.join("src"),
+            root.join("pkg/nested"),
+        ] {
+            fs::create_dir_all(&path).unwrap();
+            fs::write(path.join("PKGBUILD"), "").unwrap();
+        }
+
+        for depth in 0..=3 {
+            let mut paths = Vec::new();
+            repo(root, depth)
+                .try_for_each_pkgbuild(|path| paths.push(path.to_path_buf()), Err)
+                .unwrap();
+            paths.sort();
+            let mut expected = Vec::new();
+            if depth >= 1 {
+                expected.push(root.to_path_buf());
+            }
+            if depth >= 2 {
+                expected.push(root.join("src"));
+            }
+            if depth >= 3 {
+                expected.push(root.join("pkg/nested"));
+            }
+            expected.sort();
+            assert_eq!(paths, expected);
+        }
+    }
+
+    #[test]
+    fn scan_missing_local_root() {
+        let tmp = tempfile::tempdir().unwrap();
+        for depth in [1, 2] {
+            let err = repo(&tmp.path().join("missing"), depth)
+                .try_for_each_pkgbuild(|_| {}, Err)
+                .unwrap_err();
+            assert_eq!(
+                err.downcast_ref::<std::io::Error>().unwrap().kind(),
+                ErrorKind::NotFound
+            );
+        }
+    }
+
+    #[test]
+    fn scan_unreadable_root() {
+        if nix::unistd::Uid::effective().is_root() {
+            return;
+        }
+        let tmp = tempfile::tempdir().unwrap();
+        fs::set_permissions(tmp.path(), Permissions::from_mode(0o300)).unwrap();
+        let result = repo(tmp.path(), 2).try_for_each_pkgbuild(|_| {}, Err);
+        fs::set_permissions(tmp.path(), Permissions::from_mode(0o700)).unwrap();
+        assert_eq!(
+            result
+                .unwrap_err()
+                .downcast_ref::<std::io::Error>()
+                .unwrap()
+                .kind(),
+            ErrorKind::PermissionDenied
+        );
+    }
+
+    #[test]
+    fn discovery_continues_past_scan_errors_and_refresh_reports_them() {
+        let tmp = tempfile::tempdir().unwrap();
+        for (dir, name) in [("a", "a"), ("b", "b"), ("a/broken/nested", "nested")] {
+            let path = tmp.path().join(dir);
+            fs::create_dir_all(&path).unwrap();
+            fs::write(path.join("PKGBUILD"), "").unwrap();
+            fs::write(
+                path.join(".SRCINFO"),
+                format!("pkgbase = {name}\npkgver = 1\npkgrel = 1\narch = any\npkgname = {name}\n"),
+            )
+            .unwrap();
+        }
+        for dir in ["a/broken", "b/broken"] {
+            let path = tmp.path().join(dir);
+            fs::create_dir_all(&path).unwrap();
+            std::os::unix::fs::symlink("PKGBUILD", path.join("PKGBUILD")).unwrap();
+        }
+
+        let repo = repo(tmp.path(), 4);
+        let config = Config::default();
+        let mut packages = repo
+            .pkgs(&config)
+            .iter()
+            .map(|p| p.srcinfo.pkgbase())
+            .collect::<Vec<_>>();
+        packages.sort();
+        assert_eq!(packages, ["a", "b", "nested"]);
+        let err = repo.generate_srcinfos(&config).unwrap_err();
+        assert_eq!(
+            err.downcast_ref::<std::io::Error>().unwrap().raw_os_error(),
+            Some(nix::libc::ELOOP)
+        );
+    }
+
+    #[test]
+    fn read_pkgs_retains_packages_on_directory_error() {
+        if nix::unistd::Uid::effective().is_root() {
+            return;
+        }
+        let tmp = tempfile::tempdir().unwrap();
+        let root = tmp.path();
+        fs::write(root.join("PKGBUILD"), "").unwrap();
+        fs::write(
+            root.join(".SRCINFO"),
+            "pkgbase = test\npkgver = 1\npkgrel = 1\narch = any\npkgname = test\n",
+        )
+        .unwrap();
+        let child = root.join("unreadable");
+        fs::create_dir(&child).unwrap();
+        fs::set_permissions(&child, Permissions::from_mode(0o300)).unwrap();
+        let packages = repo(root, 3).read_pkgs(&Config::default()).unwrap();
+        fs::set_permissions(&child, Permissions::from_mode(0o700)).unwrap();
+        assert_eq!(packages.len(), 1);
+        assert_eq!(packages[0].srcinfo.base.pkgbase, "test");
     }
 }
