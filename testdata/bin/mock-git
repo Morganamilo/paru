@@ -1,0 +1,7 @@
+#!/bin/sh
+# Model clean cached checkouts tracking origin without contacting the AUR.
+case "$1" in
+    branch) echo master ;;
+    for-each-ref) echo origin ;;
+    rev-parse|hash-object) printf '%040d\n' 1 ;;
+esac

@@ -11,13 +11,13 @@ use std::{
 };
 
 use crate::{
-    download::print_download,
+    download::{merge_checkouts, print_download},
     exec,
     install::{merge_reviewed, review, seen_repos},
 };
 use alpm_utils::Targ;
 use anyhow::{Context, Result, anyhow, bail};
-use aur_fetch::Fetch;
+use aur_checkout::Fetch;
 use indicatif::{ProgressBar, ProgressStyle};
 use srcinfo::Srcinfo;
 use tr::tr;
@@ -481,7 +481,7 @@ impl PkgbuildRepos {
                 r.source
                     .url()
                     .map(|u| (r.name.as_str(), u))
-                    .map(|(n, u)| aur_fetch::Repo {
+                    .map(|(n, u)| aur_checkout::Repo {
                         url: u.clone(),
                         name: n.to_string(),
                     })
@@ -543,7 +543,7 @@ impl PkgbuildRepos {
             .copied()
             .filter(|r| !seen.contains(r))
             .collect::<Vec<_>>();
-        self.fetch.merge(&never_accepted)?;
+        merge_checkouts(&self.fetch, &never_accepted)?;
 
         let reviewed = review(config, &self.fetch, &review_repos, true)?;
 
@@ -609,7 +609,7 @@ mod tests {
         let mut repo = PkgbuildRepo::new("fixture".into(), dir.into());
         repo.source = RepoSource::Url("https://paru.invalid/fixture.git".parse().unwrap(), None);
         let config = Config::default();
-        let mut repos = PkgbuildRepos::new(aur_fetch::Fetch::with_cache_dir(dir));
+        let mut repos = PkgbuildRepos::new(aur_checkout::Fetch::with_cache_dir(dir));
         repos.repos.push(repo);
         assert!(repos.repos[0].pkgs(&config).is_empty());
         assert!(repos.ensure_reviewed(&config).is_err());

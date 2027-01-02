@@ -18,6 +18,7 @@ use alpm::Version;
 use alpm_utils::{AsTarg, DbListExt, Targ};
 use ansiterm::Style;
 use anyhow::{Context, Result, bail, ensure};
+use aur_checkout::Fetch;
 use aur_resolver::AurBase;
 
 use globset::GlobSet;
@@ -417,6 +418,16 @@ async fn aur_pkgbuilds(config: &Config, bases: &Bases) -> Result<()> {
     Ok(())
 }
 
+// Prepare the working trees for review or SkipReview. Only acceptance records AUR_SEEN.
+pub(crate) fn merge_checkouts(fetch: &Fetch, pkgs: &[&str]) -> Result<()> {
+    // Keep the previews on this handle, but discard each patch before generating the next.
+    for &pkg in pkgs {
+        fetch.diff(&[pkg], false)?;
+    }
+    fetch.merge(pkgs)?;
+    Ok(())
+}
+
 pub async fn new_aur_pkgbuilds(
     config: &Config,
     bases: &Bases,
@@ -436,8 +447,7 @@ pub async fn new_aur_pkgbuilds(
 
     if config.redownload == YesNoAll::All {
         aur_pkgbuilds(config, bases).await?;
-        config.fetch.merge(&all_pkgs)?;
-        return Ok(());
+        return merge_checkouts(&config.fetch, &all_pkgs);
     }
 
     for base in &bases.bases {
@@ -457,9 +467,7 @@ pub async fn new_aur_pkgbuilds(
 
     let new_bases = Bases { bases: pkgs };
     aur_pkgbuilds(config, &new_bases).await?;
-    config.fetch.merge(&all_pkgs)?;
-
-    Ok(())
+    merge_checkouts(&config.fetch, &all_pkgs)
 }
 
 pub async fn show_comments(config: &mut Config) -> Result<i32> {

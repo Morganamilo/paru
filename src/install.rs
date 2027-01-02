@@ -32,6 +32,7 @@ use alpm_utils::depends::{satisfies, satisfies_nover, satisfies_provide, satisfi
 use alpm_utils::{DbListExt, Targ};
 use ansiterm::Style;
 use anyhow::{Context, Result, bail, ensure};
+use aur_checkout::Fetch;
 use aur_resolver::{Actions, Base, Conflict, DepMissing, RepoPackage};
 use log::debug;
 use raur::{Cache, Raur};
@@ -101,10 +102,6 @@ pub async fn build_dirs(config: &mut Config, dirs: Vec<PathBuf>) -> Result<()> {
 
 impl Installer {
     fn new(config: &Config) -> Self {
-        let mut fetch = config.fetch.clone();
-        fetch.clone_dir = fetch.clone_dir.join("repo");
-        fetch.diff_dir = fetch.diff_dir.join("repo");
-
         Self {
             sysupgrade: config.args.count("u", "sysupgrade"),
             refresh: config.args.count("y", "refresh"),
@@ -1741,7 +1738,7 @@ impl ReviewedRepo {
     }
 }
 
-fn review_command(fetch: &aur_fetch::Fetch, pkg: &str, args: &[&str]) -> Command {
+fn review_command(fetch: &Fetch, pkg: &str, args: &[&str]) -> Command {
     let mut cmd = Command::new(&fetch.git);
     cmd.current_dir(fetch.clone_dir.join(pkg))
         .args(&fetch.git_flags)
@@ -1750,11 +1747,11 @@ fn review_command(fetch: &aur_fetch::Fetch, pkg: &str, args: &[&str]) -> Command
     cmd
 }
 
-fn review_git(fetch: &aur_fetch::Fetch, pkg: &str, args: &[&str]) -> Result<std::process::Output> {
+fn review_git(fetch: &Fetch, pkg: &str, args: &[&str]) -> Result<std::process::Output> {
     exec::command_output(&mut review_command(fetch, pkg, args))
 }
 
-fn review_fork_point(fetch: &aur_fetch::Fetch, pkg: &str, head: &str) -> Result<Option<String>> {
+fn review_fork_point(fetch: &Fetch, pkg: &str, head: &str) -> Result<Option<String>> {
     let config = review_git(
         fetch,
         pkg,
@@ -1789,7 +1786,7 @@ fn review_fork_point(fetch: &aur_fetch::Fetch, pkg: &str, head: &str) -> Result<
 }
 
 fn merged_tree(
-    fetch: &aur_fetch::Fetch,
+    fetch: &Fetch,
     pkg: &str,
     head: &str,
     upstream: &str,
@@ -1805,7 +1802,7 @@ fn merged_tree(
     Ok(std::str::from_utf8(&output.stdout)?.trim().to_owned())
 }
 
-fn review_plan(fetch: &aur_fetch::Fetch, pkgs: &[&str], merge: bool) -> Result<Vec<ReviewedRepo>> {
+fn review_plan(fetch: &Fetch, pkgs: &[&str], merge: bool) -> Result<Vec<ReviewedRepo>> {
     let seen = seen_repos(fetch, pkgs);
     pkgs.iter()
         .map(|&pkg| {
@@ -1859,7 +1856,7 @@ fn review_plan(fetch: &aur_fetch::Fetch, pkgs: &[&str], merge: bool) -> Result<V
         .collect()
 }
 
-pub(crate) fn mark_reviewed(fetch: &aur_fetch::Fetch, repos: &[ReviewedRepo]) -> Result<()> {
+pub(crate) fn mark_reviewed(fetch: &Fetch, repos: &[ReviewedRepo]) -> Result<()> {
     let mut heads = Vec::new();
     for repo in repos {
         let output = review_git(
@@ -1885,11 +1882,7 @@ pub(crate) fn mark_reviewed(fetch: &aur_fetch::Fetch, repos: &[ReviewedRepo]) ->
     Ok(())
 }
 
-pub(crate) fn merge_reviewed(
-    fetch: &aur_fetch::Fetch,
-    repos: &[ReviewedRepo],
-    pkgs: &[&str],
-) -> Result<()> {
+pub(crate) fn merge_reviewed(fetch: &Fetch, repos: &[ReviewedRepo], pkgs: &[&str]) -> Result<()> {
     let names = repos
         .iter()
         .map(|repo| repo.name.as_str())
@@ -1932,13 +1925,13 @@ pub(crate) fn merge_reviewed(
                 ],
             )?;
         } else {
-            fetch.merge(&[pkg])?;
+            download::merge_checkouts(fetch, &[pkg])?;
         }
     }
     mark_reviewed(fetch, repos)
 }
 
-fn update_review_head(fetch: &aur_fetch::Fetch, repo: &mut ReviewedRepo, head: &str) -> Result<()> {
+fn update_review_head(fetch: &Fetch, repo: &mut ReviewedRepo, head: &str) -> Result<()> {
     repo.tree = if let Some(upstream) = &repo.upstream {
         merged_tree(
             fetch,
@@ -1959,7 +1952,7 @@ fn update_review_head(fetch: &aur_fetch::Fetch, repo: &mut ReviewedRepo, head: &
     Ok(())
 }
 
-fn review_is_ancestor(fetch: &aur_fetch::Fetch, pkg: &str, base: &str, head: &str) -> Result<bool> {
+fn review_is_ancestor(fetch: &Fetch, pkg: &str, base: &str, head: &str) -> Result<bool> {
     let output =
         review_command(fetch, pkg, &["merge-base", "--is-ancestor", base, head]).output()?;
     match output.status.code() {
@@ -1969,7 +1962,7 @@ fn review_is_ancestor(fetch: &aur_fetch::Fetch, pkg: &str, base: &str, head: &st
     }
 }
 
-fn file_manager_changes(fetch: &aur_fetch::Fetch, repos: &mut [ReviewedRepo]) -> Result<()> {
+fn file_manager_changes(fetch: &Fetch, repos: &mut [ReviewedRepo]) -> Result<()> {
     for repo in repos {
         let output = review_git(fetch, &repo.name, &["rev-parse", "HEAD^{commit}"])?;
         let head = std::str::from_utf8(&output.stdout)?.trim();
@@ -1997,7 +1990,7 @@ fn file_manager_changes(fetch: &aur_fetch::Fetch, repos: &mut [ReviewedRepo]) ->
     Ok(())
 }
 
-fn save_review_changes(fetch: &aur_fetch::Fetch, repos: &mut [ReviewedRepo]) -> Result<()> {
+fn save_review_changes(fetch: &Fetch, repos: &mut [ReviewedRepo]) -> Result<()> {
     for repo in repos.iter() {
         let output = review_git(fetch, &repo.name, &["rev-parse", "HEAD"])?;
         ensure!(
@@ -2029,7 +2022,7 @@ fn save_review_changes(fetch: &aur_fetch::Fetch, repos: &mut [ReviewedRepo]) -> 
     Ok(())
 }
 
-fn review_diffs(fetch: &aur_fetch::Fetch, repos: &[&ReviewedRepo]) -> Result<Vec<String>> {
+fn review_diffs(fetch: &Fetch, repos: &[&ReviewedRepo]) -> Result<Vec<String>> {
     repos
         .iter()
         .map(|repo| {
@@ -2102,7 +2095,7 @@ fn review_diffs(fetch: &aur_fetch::Fetch, repos: &[&ReviewedRepo]) -> Result<Vec
 
 fn file_manager(
     config: &Config,
-    fetch: &aur_fetch::Fetch,
+    fetch: &Fetch,
     fm: &str,
     repos: &[ReviewedRepo],
 ) -> Result<tempfile::TempDir> {
@@ -2312,7 +2305,7 @@ fn print_review_diff(config: &Config, stdin: &mut impl Write, diff: &str, indent
     }
 }
 
-pub(crate) fn seen_repos<'a>(fetch: &aur_fetch::Fetch, pkgs: &[&'a str]) -> Vec<&'a str> {
+pub(crate) fn seen_repos<'a>(fetch: &Fetch, pkgs: &[&'a str]) -> Vec<&'a str> {
     pkgs.iter()
         .copied()
         .filter(|&pkg| {
@@ -2334,7 +2327,7 @@ pub(crate) fn seen_repos<'a>(fetch: &aur_fetch::Fetch, pkgs: &[&'a str]) -> Vec<
 
 pub(crate) fn review(
     config: &Config,
-    fetch: &aur_fetch::Fetch,
+    fetch: &Fetch,
     pkgs: &[&str],
     merge: bool,
 ) -> Result<Vec<ReviewedRepo>> {
@@ -2843,6 +2836,7 @@ mod review_tests {
         review_plan, save_review_changes,
     };
     use crate::config::{Colors, Config};
+    use aur_checkout::Fetch;
     use std::ffi::OsStr;
     use std::fs;
     use std::os::unix::ffi::OsStrExt;
@@ -2875,7 +2869,7 @@ mod review_tests {
         git(&repo, &["add", "."]);
         git(&repo, &["commit", "-m", "fixture"]);
         git(&repo, &["update-ref", "AUR_SEEN", "HEAD"]);
-        let mut fetch = aur_fetch::Fetch::with_cache_dir(dir.path());
+        let mut fetch = Fetch::with_cache_dir(dir.path());
         fetch.clone_dir = dir.path().into();
 
         for save in [false, true] {
@@ -3097,7 +3091,7 @@ mod review_tests {
             &repo,
             &["config", "branch.master.merge", "refs/heads/upstream"],
         );
-        let mut fetch = aur_fetch::Fetch::with_cache_dir(dir.path());
+        let mut fetch = Fetch::with_cache_dir(dir.path());
         fetch.clone_dir = dir.path().into();
 
         for version in 1..=5 {
@@ -3343,7 +3337,7 @@ mod tests {
         git(&origin, &["init", "--initial-branch=master"]);
 
         let mut config = Config::default();
-        config.fetch = aur_fetch::Fetch::with_cache_dir(tmp.path().join("cache"));
+        config.fetch = Fetch::with_cache_dir(tmp.path().join("cache"));
         config.build_dir = config.fetch.clone_dir.clone();
         let git_bin = tmp.path().join("git");
         fs::write(
@@ -3410,6 +3404,26 @@ exec git -c core.hooksPath=/dev/null -c init.templateDir= -c "url.file://$(dirna
             installer.download_pkgbuilds(&config, &bases).await.unwrap();
             assert_eq!(installer.srcinfos["devel"], expected);
         }
+    }
+
+    #[tokio::test]
+    async fn redownload_preserves_tracked_edits_until_retry() {
+        let (_tmp, mut config, bases) = fixture(Some(OLD_SRCINFO), NEW_SRCINFO);
+        config.redownload = config::YesNoAll::All;
+        let mut installer = Installer::new(&config);
+        let dir = config.build_dir.join("devel");
+        let pkgbuild = dir.join("PKGBUILD");
+        let marker = dir.join(".git/AUR_SEEN");
+        fs::write(&pkgbuild, "pkgname=local\n").unwrap();
+
+        assert!(installer.download_pkgbuilds(&config, &bases).await.is_err());
+        assert_eq!(fs::read_to_string(&pkgbuild).unwrap(), "pkgname=local\n");
+        assert!(!marker.exists());
+
+        git(&dir, &["restore", "PKGBUILD"]);
+        installer.download_pkgbuilds(&config, &bases).await.unwrap();
+        assert_eq!(installer.srcinfos["devel"].version(), "1-1");
+        assert!(!marker.exists());
     }
 
     #[tokio::test]

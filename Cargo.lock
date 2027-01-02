@@ -151,10 +151,10 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "1505bd5d3d116872e7271a6d4e16d81d0c8570876c8de68093a09ac269d8aac0"
 
 [[package]]
-name = "aur-fetch"
-version = "0.11.3"
+name = "aur-checkout"
+version = "2.0.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "d572bee1f426459d1809f6500db1f4e1716968b914bba6913e6f69a44313348f"
+checksum = "c28df22943b6379e00da14893ac1ee1936fe4b4ac80fb7177d58e3e2bc1b7f90"
 dependencies = [
  "crossbeam",
  "log",
@@ -1600,7 +1600,7 @@ dependencies = [
  "ansiterm",
  "anyhow",
  "async-trait",
- "aur-fetch",
+ "aur-checkout",
  "aur-resolver",
  "bitflags 2.13.2",
  "chrono",
