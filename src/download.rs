@@ -18,7 +18,7 @@ use alpm::Version;
 use alpm_utils::{AsTarg, DbListExt, Targ};
 use ansiterm::Style;
 use anyhow::{Context, Result, bail, ensure};
-use aur_depends::AurBase;
+use aur_resolver::AurBase;
 
 use globset::GlobSet;
 use indicatif::{ProgressBar, ProgressStyle};
@@ -40,8 +40,8 @@ impl FromIterator<Package> for Bases {
     }
 }
 
-impl FromIterator<aur_depends::AurPackage> for Bases {
-    fn from_iter<T: IntoIterator<Item = aur_depends::AurPackage>>(iter: T) -> Self {
+impl FromIterator<aur_resolver::AurPackage> for Bases {
+    fn from_iter<T: IntoIterator<Item = aur_resolver::AurPackage>>(iter: T) -> Self {
         let mut bases = Bases::new();
         bases.extend_aur(iter);
         bases
@@ -54,14 +54,14 @@ impl Bases {
     }
 
     pub fn push(&mut self, pkg: Package) {
-        self.push_aur(aur_depends::AurPackage {
+        self.push_aur(aur_resolver::AurPackage {
             pkg,
             make: false,
             target: false,
         })
     }
 
-    pub fn push_aur(&mut self, pkg: aur_depends::AurPackage) {
+    pub fn push_aur(&mut self, pkg: aur_resolver::AurPackage) {
         for base in &mut self.bases {
             if base.package_base() == pkg.pkg.package_base {
                 base.pkgs.push(pkg);
@@ -75,7 +75,7 @@ impl Bases {
         })
     }
 
-    pub fn extend_aur<I: IntoIterator<Item = aur_depends::AurPackage>>(&mut self, iter: I) {
+    pub fn extend_aur<I: IntoIterator<Item = aur_resolver::AurPackage>>(&mut self, iter: I) {
         iter.into_iter().for_each(|p| self.push_aur(p))
     }
 

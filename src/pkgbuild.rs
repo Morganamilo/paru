@@ -459,10 +459,10 @@ impl PkgbuildRepos {
         Ok(())
     }
 
-    pub fn aur_depends_repo(&self, config: &Config) -> Vec<aur_depends::PkgbuildRepo<'_>> {
+    pub fn aur_resolver_repo(&self, config: &Config) -> Vec<aur_resolver::PkgbuildRepo<'_>> {
         self.repos
             .iter()
-            .map(|r| aur_depends::PkgbuildRepo {
+            .map(|r| aur_resolver::PkgbuildRepo {
                 name: &r.name,
                 pkgs: r.pkgs(config).iter().map(|p| &p.srcinfo).collect(),
             })

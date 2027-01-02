@@ -559,7 +559,7 @@ mod provider_tests {
         }
 
         config.init_alpm().unwrap();
-        let flags = crate::resolver::flags(&mut config) | aur_depends::Flags::NO_DEPS;
+        let flags = crate::resolver::flags(&mut config) | aur_resolver::Flags::NO_DEPS;
         let mut cache = raur::Cache::new();
         cache.insert(
             raur::Package {

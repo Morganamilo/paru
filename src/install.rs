@@ -32,7 +32,7 @@ use alpm_utils::depends::{satisfies, satisfies_nover, satisfies_provide, satisfi
 use alpm_utils::{DbListExt, Targ};
 use ansiterm::Style;
 use anyhow::{Context, Result, bail, ensure};
-use aur_depends::{Actions, Base, Conflict, DepMissing, RepoPackage};
+use aur_resolver::{Actions, Base, Conflict, DepMissing, RepoPackage};
 use log::debug;
 use raur::{Cache, Raur};
 use srcinfo::{ArchVecs, Srcinfo};
@@ -971,7 +971,7 @@ impl Installer {
         let c = config.color;
 
         let repos = config.pkgbuild_repos.clone();
-        let repos = repos.aur_depends_repo(config);
+        let repos = repos.aur_resolver_repo(config);
         let mut resolver = resolver(
             config,
             &config.alpm,
@@ -3475,11 +3475,11 @@ exec git -c core.hooksPath=/dev/null -c init.templateDir= -c "url.file://$(dirna
                 ..Default::default()
             }]));
             let mut cache = Cache::new();
-            let mut actions = aur_depends::Resolver::new(
+            let mut actions = aur_resolver::Resolver::new(
                 &config.alpm,
                 &mut cache,
                 config.raur.as_ref().unwrap(),
-                aur_depends::Flags::AUR,
+                aur_resolver::Flags::AUR,
             )
             .resolve_targets(&["devel"])
             .await
@@ -3607,7 +3607,7 @@ mod chroot_upgrade_tests {
             .chain(upgrades)
             .map(Targ::from)
             .collect::<Vec<_>>();
-        let repos = config.pkgbuild_repos.aur_depends_repo(config);
+        let repos = config.pkgbuild_repos.aur_resolver_repo(config);
         let actions = resolver(
             config,
             &config.alpm,

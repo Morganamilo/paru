@@ -8,8 +8,8 @@ use std::collections::{HashMap, HashSet};
 use std::process::{Command, Stdio};
 
 use anyhow::Result;
-use aur_depends::Actions;
-use aur_depends::Base;
+use aur_resolver::Actions;
+use aur_resolver::Base;
 use srcinfo::Srcinfo;
 use tr::tr;
 

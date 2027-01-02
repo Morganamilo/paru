@@ -3,6 +3,14 @@
 pub mod common;
 
 #[test]
+fn build_order_resolves_aur_qualified_targets() {
+    let (_tmp, ret, stdout) =
+        common::run_normal_capturing_stdout(&["-P", "--order", "aur/split-base-docs"]).unwrap();
+    assert_eq!(ret, 0, "{stdout}");
+    assert_eq!(stdout.trim(), "AUR TARGET split-base split-base-docs");
+}
+
+#[test]
 fn search_aur_url_names_the_package_of_a_split_base() {
     let (_tmp, ret, stdout) =
         common::run_normal_capturing_stdout(&["-Sss", "split-base-docs"]).unwrap();

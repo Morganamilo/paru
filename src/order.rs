@@ -1,7 +1,7 @@
 use crate::config::Config;
 use crate::resolver::flags;
 use anyhow::Result;
-use aur_depends::{Actions, Conflict, Package, Resolver};
+use aur_resolver::{Actions, Conflict, Package, Resolver};
 use log::debug;
 use std::collections::HashSet;
 
@@ -12,7 +12,7 @@ pub async fn order(config: &mut Config) -> Result<i32> {
     let quiet = config.quiet;
 
     let repos = config.pkgbuild_repos.clone();
-    let repos = repos.aur_depends_repo(config);
+    let repos = repos.aur_resolver_repo(config);
     config.alpm.take_raw_question_cb();
     let resolver = Resolver::new(
         &config.alpm,
@@ -20,7 +20,8 @@ pub async fn order(config: &mut Config) -> Result<i32> {
         config.raur.as_ref().unwrap(),
         flags,
     )
-    .pkgbuild_repos(repos);
+    .pkgbuild_repos(repos)
+    .custom_aur_namespace(Some(config.aur_namespace().to_string()));
     let mut actions = resolver.resolve_targets(&config.targets).await?;
     debug!("{:#?}", actions);
 
@@ -57,7 +58,7 @@ fn print_build(config: &Config, actions: &mut Actions, quiet: bool) {
         let base = build.package_base();
 
         match build {
-            aur_depends::Base::Aur(a) => {
+            aur_resolver::Base::Aur(a) => {
                 for pkg in &a.pkgs {
                     if quiet {
                         println!("{}", pkg.pkg.name);
@@ -66,7 +67,7 @@ fn print_build(config: &Config, actions: &mut Actions, quiet: bool) {
                     }
                 }
             }
-            aur_depends::Base::Pkgbuild(c) => {
+            aur_resolver::Base::Pkgbuild(c) => {
                 for pkg in &c.pkgs {
                     if quiet {
                         println!("{}", pkg.pkg.pkgname);

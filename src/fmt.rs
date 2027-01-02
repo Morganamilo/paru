@@ -7,7 +7,7 @@ use crate::config::Config;
 use crate::repo;
 
 use alpm::Ver;
-use aur_depends::{Actions, Base};
+use aur_resolver::{Actions, Base};
 
 use ansiterm::Style;
 use chrono::{Local, TimeZone, Utc};
