@@ -1,4 +1,5 @@
 use crate::config::Config;
+use crate::fmt::display_url;
 use crate::pkgbuild::PkgbuildRepos;
 use crate::{exec, print_error};
 
@@ -106,9 +107,9 @@ pub async fn list_aur(config: &Config) -> Result<()> {
         .get(url.clone())
         .send()
         .await
-        .with_context(|| format!("get {}", url))?;
+        .with_context(|| format!("get {}", display_url(&url)))?;
     let success = resp.status().is_success();
-    ensure!(success, "get {}: {}", url, resp.status());
+    ensure!(success, "get {}: {}", display_url(&url), resp.status());
 
     let data = resp.bytes().await?;
     let mut decoder = GzDecoder::new(&*data);

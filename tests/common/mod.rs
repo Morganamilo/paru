@@ -9,12 +9,18 @@ use std::path::Path;
 use std::process::{Command, Stdio};
 use tempfile::TempDir;
 
+#[derive(Clone, Copy)]
+pub enum Stream {
+    Stdout,
+    Stderr,
+}
+
 async fn run(run_args: &[&str], repo: bool) -> Result<(TempDir, i32)> {
-    let (tmp, ret, _) = run_capturing_stdout(run_args, repo)?;
+    let (tmp, ret, _) = run_capturing(run_args, repo, Stream::Stdout)?;
     Ok((tmp, ret))
 }
 
-fn run_capturing_stdout(run_args: &[&str], repo: bool) -> Result<(TempDir, i32, String)> {
+fn run_capturing(run_args: &[&str], repo: bool, stream: Stream) -> Result<(TempDir, i32, String)> {
     let tmp = TempDir::new().unwrap();
     let dir = tmp.path();
     let testdata = Path::new(&var("CARGO_MANIFEST_DIR").unwrap()).join("testdata");
@@ -143,6 +149,10 @@ fn run_capturing_stdout(run_args: &[&str], repo: bool) -> Result<(TempDir, i32, 
     path.push_str(testdata.join("bin").to_str().unwrap());
 
     let execute = |args: &[&str]| -> Result<(i32, String)> {
+        let (stdout, stderr) = match stream {
+            Stream::Stdout => (Stdio::piped(), Stdio::inherit()),
+            Stream::Stderr => (Stdio::inherit(), Stdio::piped()),
+        };
         let output = Command::new(env!("CARGO_BIN_EXE_paru"))
             .current_dir(env!("CARGO_MANIFEST_DIR"))
             .env("CARGO_MANIFEST_DIR", env!("CARGO_MANIFEST_DIR"))
@@ -183,16 +193,23 @@ fn run_capturing_stdout(run_args: &[&str], repo: bool) -> Result<(TempDir, i32, 
             )
             .args(args)
             .stdin(Stdio::inherit())
-            .stdout(Stdio::piped())
-            .stderr(Stdio::inherit())
+            .stdout(stdout)
+            .stderr(stderr)
             .output()?;
-        let stdout = String::from_utf8_lossy(&output.stdout).into_owned();
-        print!("{stdout}");
+        let captured = match stream {
+            Stream::Stdout => &output.stdout,
+            Stream::Stderr => &output.stderr,
+        };
+        let captured = String::from_utf8_lossy(captured).into_owned();
+        match stream {
+            Stream::Stdout => print!("{captured}"),
+            Stream::Stderr => eprint!("{captured}"),
+        }
         let code = output
             .status
             .code()
             .context("paru was killed by a signal")?;
-        Ok((code, stdout))
+        Ok((code, captured))
     };
 
     if repo {
@@ -203,7 +220,7 @@ fn run_capturing_stdout(run_args: &[&str], repo: bool) -> Result<(TempDir, i32, 
     }
 
     args.extend(run_args);
-    let (ret, stdout) = execute(&args)?;
+    let (ret, captured) = execute(&args)?;
 
     for pkg in std::fs::read_dir(dir.join("cache/pkg"))? {
         let path = pkg?.path();
@@ -214,15 +231,15 @@ fn run_capturing_stdout(run_args: &[&str], repo: bool) -> Result<(TempDir, i32, 
         }
     }
 
-    Ok((tmp, ret, stdout))
+    Ok((tmp, ret, captured))
 }
 
 pub async fn run_normal(run_args: &[&str]) -> Result<(TempDir, i32)> {
     run(run_args, false).await
 }
 
-pub fn run_normal_capturing_stdout(run_args: &[&str]) -> Result<(TempDir, i32, String)> {
-    run_capturing_stdout(run_args, false)
+pub fn run_normal_capturing(run_args: &[&str], stream: Stream) -> Result<(TempDir, i32, String)> {
+    run_capturing(run_args, false, stream)
 }
 
 pub async fn run_combined(run_args: &[&str]) -> Result<(TempDir, i32)> {

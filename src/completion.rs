@@ -1,4 +1,5 @@
 use crate::config::Config;
+use crate::fmt::display_url;
 use crate::print_error;
 
 use std::fs::{OpenOptions, create_dir_all, metadata, remove_file};
@@ -23,9 +24,9 @@ async fn save_aur_list(aur_url: &Url, cache_dir: &Path) -> Result<()> {
         .get(url.clone())
         .send()
         .await
-        .with_context(|| format!("get {}", url))?;
+        .with_context(|| format!("get {}", display_url(&url)))?;
     let success = resp.status().is_success();
-    ensure!(success, "get {}: {}", url, resp.status());
+    ensure!(success, "get {}: {}", display_url(&url), resp.status());
 
     let data = resp.bytes().await?;
     let decoder = GzDecoder::new(&*data);

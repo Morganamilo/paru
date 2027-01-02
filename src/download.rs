@@ -1,7 +1,7 @@
 use crate::RaurHandle;
 use crate::config::{Colors, Config, YesNoAll};
 use crate::exec::has_command;
-use crate::fmt::{escape_control, print_indent};
+use crate::fmt::{display_url, escape_control, print_indent};
 use crate::util::is_arch_repo;
 use crate::{exec, printtr};
 
@@ -491,9 +491,9 @@ pub async fn show_comments(config: &mut Config) -> Result<i32> {
             .get(url.clone())
             .send()
             .await
-            .with_context(|| format!("{}: {}", base, url))?;
+            .with_context(|| format!("{}: {}", base, display_url(&url)))?;
         if !response.status().is_success() {
-            bail!("{}: {}: {}", base, url, response.status());
+            bail!("{}: {}: {}", base, display_url(&url), response.status());
         }
 
         let document = scraper::Html::parse_document(&response.text().await?);
@@ -687,9 +687,9 @@ pub async fn show_pkgbuilds(config: &mut Config) -> Result<i32> {
                 .get(url.clone())
                 .send()
                 .await
-                .with_context(|| format!("{}: {}", base, url))?;
+                .with_context(|| format!("{}: {}", base, display_url(&url)))?;
             if !response.status().is_success() {
-                bail!("{}: {}: {}", base, url, response.status());
+                bail!("{}: {}: {}", base, display_url(&url), response.status());
             }
 
             if bat {
