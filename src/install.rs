@@ -1182,7 +1182,7 @@ impl Installer {
                     Base::Pkgbuild(_) => None,
                 })
                 .collect::<Vec<_>>();
-            let reviewed = review(config, &config.fetch, &pkgs, false)?;
+            let reviewed = review(config, &config.fetch, &pkgs, false, &[])?;
             mark_reviewed(&config.fetch, &reviewed)?;
         }
 
@@ -1731,13 +1731,25 @@ pub(crate) struct ReviewedRepo {
     fork_point: Option<String>,
     seen: Option<(String, String)>,
     tree: String,
+    /// Directory the review is limited to, for PKGBUILD repos with a Path.
+    path: Option<String>,
+    /// Nothing under `path` changed since the last review.
+    path_unchanged: bool,
 }
 
 impl ReviewedRepo {
     fn changed(&self) -> bool {
-        self.seen
+        !self.path_unchanged
+            && self
+                .seen
+                .as_ref()
+                .is_none_or(|(_, tree)| tree != &self.tree)
+    }
+
+    fn pathspec(&self) -> Option<String> {
+        self.path
             .as_ref()
-            .is_none_or(|(_, tree)| tree != &self.tree)
+            .map(|path| format!(":(top,literal){path}"))
     }
 }
 
@@ -1805,7 +1817,12 @@ fn merged_tree(
     Ok(std::str::from_utf8(&output.stdout)?.trim().to_owned())
 }
 
-fn review_plan(fetch: &aur_fetch::Fetch, pkgs: &[&str], merge: bool) -> Result<Vec<ReviewedRepo>> {
+fn review_plan(
+    fetch: &aur_fetch::Fetch,
+    pkgs: &[&str],
+    merge: bool,
+    paths: &[(&str, &str)],
+) -> Result<Vec<ReviewedRepo>> {
     let seen = seen_repos(fetch, pkgs);
     pkgs.iter()
         .map(|&pkg| {
@@ -1847,6 +1864,27 @@ fn review_plan(fetch: &aur_fetch::Fetch, pkgs: &[&str], merge: bool) -> Result<V
             if let Some(upstream) = &upstream {
                 tree = merged_tree(fetch, pkg, &head, upstream, fork_point.as_deref())?;
             }
+            let path = paths
+                .iter()
+                .find(|(name, _)| *name == pkg)
+                .map(|(_, path)| path.trim_matches('/').to_owned())
+                .filter(|path| !path.is_empty());
+            let path_unchanged = match (&path, &seen) {
+                (Some(path), Some((_, seen_tree))) => {
+                    let subtree = |tree: &str| {
+                        review_git(
+                            fetch,
+                            pkg,
+                            &["rev-parse", "--verify", "-q", &format!("{tree}:{path}")],
+                        )
+                        .ok()
+                        .map(|output| output.stdout)
+                    };
+                    let seen_subtree = subtree(seen_tree);
+                    seen_subtree.is_some() && seen_subtree == subtree(&tree)
+                }
+                _ => false,
+            };
             Ok(ReviewedRepo {
                 name: pkg.to_owned(),
                 head,
@@ -1854,6 +1892,8 @@ fn review_plan(fetch: &aur_fetch::Fetch, pkgs: &[&str], merge: bool) -> Result<V
                 fork_point,
                 seen,
                 tree,
+                path,
+                path_unchanged,
             })
         })
         .collect()
@@ -1956,6 +1996,8 @@ fn update_review_head(fetch: &aur_fetch::Fetch, repo: &mut ReviewedRepo, head: &
         std::str::from_utf8(&output.stdout)?.trim().to_owned()
     };
     repo.head = head.to_owned();
+    // edited after the plan, so show it again
+    repo.path_unchanged = false;
     Ok(())
 }
 
@@ -2042,7 +2084,13 @@ fn review_diffs(fetch: &aur_fetch::Fetch, repos: &[&ReviewedRepo]) -> Result<Vec
                 .as_str();
             let tree = repo.tree.as_str();
             let target = repo.upstream.as_deref().unwrap_or(&repo.head);
-            let log = git(&["log", &format!("{seen}..{target}"), "--color=never"])?;
+            let range = format!("{seen}..{target}");
+            let pathspec = repo.pathspec();
+            let mut log_args = vec!["log", range.as_str(), "--color=never"];
+            if let Some(pathspec) = &pathspec {
+                log_args.extend(["--", pathspec.as_str()]);
+            }
+            let log = git(&log_args)?;
             let mut metadata_only = true;
             for revision in [seen, tree] {
                 let entries = git(&["ls-tree", "-z", revision])?;
@@ -2070,6 +2118,9 @@ fn review_diffs(fetch: &aur_fetch::Fetch, repos: &[&ReviewedRepo]) -> Result<Vec
                 tree,
                 "--",
             ];
+            if let Some(pathspec) = &pathspec {
+                args.push(pathspec);
+            }
             if metadata_only {
                 args.push(":(top,exclude,glob).SRCINF[O]");
             }
@@ -2337,13 +2388,14 @@ pub(crate) fn review(
     fetch: &aur_fetch::Fetch,
     pkgs: &[&str],
     merge: bool,
+    paths: &[(&str, &str)],
 ) -> Result<Vec<ReviewedRepo>> {
     let c = config.color;
 
     if pkgs.is_empty() {
         return Ok(Vec::new());
     }
-    let mut reviewed = review_plan(fetch, pkgs, merge)?;
+    let mut reviewed = review_plan(fetch, pkgs, merge, paths)?;
     if !config.no_confirm {
         if let Some(ref fm) = config.fm {
             let _view = file_manager(config, fetch, fm, &reviewed)?;
@@ -2422,7 +2474,10 @@ pub(crate) fn review(
                 let mut buf = Vec::new();
                 for repo in &unseen {
                     if repo.seen.is_none() {
-                        let dir = fetch.clone_dir.join(&repo.name);
+                        let mut dir = fetch.clone_dir.join(&repo.name);
+                        if let Some(path) = &repo.path {
+                            dir.push(path);
+                        }
                         let _ = writeln!(
                             stdin,
                             "{} {}:",
@@ -2879,7 +2934,7 @@ mod review_tests {
         fetch.clone_dir = dir.path().into();
 
         for save in [false, true] {
-            let mut plans = review_plan(&fetch, &["fixture"], false).unwrap();
+            let mut plans = review_plan(&fetch, &["fixture"], false, &[]).unwrap();
             let seen = plans[0].seen.clone();
             fs::write(repo.join("PKGBUILD"), format!("pkgname=edited-{save}\n")).unwrap();
             git(&repo, &["commit", "-am", "manual edit"]);
@@ -2892,15 +2947,50 @@ mod review_tests {
                 save_review_changes(&fetch, &mut plans).unwrap();
             }
             mark_reviewed(&fetch, &plans).unwrap();
-            assert!(!review_plan(&fetch, &["fixture"], false).unwrap()[0].changed());
+            assert!(!review_plan(&fetch, &["fixture"], false, &[]).unwrap()[0].changed());
         }
 
-        let mut plans = review_plan(&fetch, &["fixture"], false).unwrap();
+        let mut plans = review_plan(&fetch, &["fixture"], false, &[]).unwrap();
         file_manager_changes(&fetch, &mut plans).unwrap();
         fs::write(repo.join("PKGBUILD"), "pkgname=changed-after-prompt\n").unwrap();
         git(&repo, &["commit", "-am", "later edit"]);
         assert!(save_review_changes(&fetch, &mut plans).is_err());
         assert!(mark_reviewed(&fetch, &plans).is_err());
+    }
+
+    #[test]
+    fn review_is_limited_to_the_repo_path() {
+        let dir = tempfile::tempdir().unwrap();
+        let repo = dir.path().join("mono");
+        fs::create_dir_all(repo.join("pkgs/a")).unwrap();
+        fs::create_dir_all(repo.join("pkgs/b")).unwrap();
+        git(&repo, &["init", "-b", "master"]);
+        git(&repo, &["config", "user.name", "fixture"]);
+        git(&repo, &["config", "user.email", "fixture@localhost"]);
+        git(&repo, &["config", "commit.gpgsign", "false"]);
+        fs::write(repo.join("pkgs/a/PKGBUILD"), "pkgname=a\n").unwrap();
+        fs::write(repo.join("pkgs/b/PKGBUILD"), "pkgname=b\n").unwrap();
+        git(&repo, &["add", "."]);
+        git(&repo, &["commit", "-m", "initial"]);
+        git(&repo, &["update-ref", "AUR_SEEN", "HEAD"]);
+        let mut fetch = aur_fetch::Fetch::with_cache_dir(dir.path());
+        fetch.clone_dir = dir.path().into();
+        let paths = [("mono", "/pkgs/a")];
+
+        fs::write(repo.join("pkgs/b/PKGBUILD"), "pkgname=b\npkgver=2\n").unwrap();
+        git(&repo, &["commit", "-am", "only b"]);
+        assert!(!review_plan(&fetch, &["mono"], false, &paths).unwrap()[0].changed());
+        assert!(review_plan(&fetch, &["mono"], false, &[]).unwrap()[0].changed());
+
+        fs::write(repo.join("pkgs/a/PKGBUILD"), "pkgname=a\npkgver=2\n").unwrap();
+        git(&repo, &["commit", "-am", "only a"]);
+        let plans = review_plan(&fetch, &["mono"], false, &paths).unwrap();
+        assert!(plans[0].changed());
+        let diff = review_diffs(&fetch, &[&plans[0]]).unwrap().remove(0);
+        assert!(diff.contains("only a"), "{diff}");
+        assert!(diff.contains("pkgs/a/PKGBUILD"), "{diff}");
+        assert!(!diff.contains("only b"), "{diff}");
+        assert!(!diff.contains("pkgs/b/PKGBUILD"), "{diff}");
     }
 
     #[test]
@@ -3139,7 +3229,7 @@ mod review_tests {
                 } else {
                     Vec::new()
                 };
-                let plans = review_plan(&fetch, &["fixture"], true).unwrap();
+                let plans = review_plan(&fetch, &["fixture"], true, &[]).unwrap();
                 let diff = review_diffs(&fetch, &plans.iter().collect::<Vec<_>>())
                     .unwrap()
                     .remove(0);
