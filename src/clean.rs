@@ -192,12 +192,76 @@ pub fn clean_untracked(config: &Config, path: &Path) -> Result<()> {
     exec::command_output(&mut cmd)?;
 
     let mut cmd = Command::new(&config.git_bin);
+    // An explicit pathspec makes git clean recurse into untracked directories.
     cmd.args(&config.git_flags)
         .current_dir(path)
-        .arg("clean")
-        .arg("-fx")
-        .arg(".");
+        .args(["clean", "-fx"]);
     exec::command_output(&mut cmd)?;
 
     Ok(())
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use std::fs;
+
+    #[test]
+    fn clean_untracked_preserves_vcs_sources() {
+        for subdir in ["", "package"] {
+            let repo = tempfile::tempdir().unwrap();
+            let path = repo.path().join(subdir);
+            let git = |args: &[&str]| {
+                let output = Command::new("git")
+                    .current_dir(repo.path())
+                    .env("GIT_CONFIG_GLOBAL", "/dev/null")
+                    .args(args)
+                    .output()
+                    .unwrap();
+                assert!(
+                    output.status.success(),
+                    "{}",
+                    String::from_utf8_lossy(&output.stderr)
+                );
+            };
+
+            git(&["init", "-q"]);
+            fs::create_dir_all(&path).unwrap();
+            fs::write(path.join("PKGBUILD"), "original").unwrap();
+            fs::write(path.join(".gitignore"), "*.log\n").unwrap();
+            git(&["add", "."]);
+            git(&[
+                "-c",
+                "user.name=Test",
+                "-c",
+                "user.email=test@example.org",
+                "commit",
+                "-qm",
+                "initial",
+            ]);
+            git(&["init", "--bare", path.join("upstream").to_str().unwrap()]);
+            fs::write(path.join("PKGBUILD"), "modified").unwrap();
+            fs::write(path.join("build.log"), "").unwrap();
+            fs::write(path.join("artifact"), "").unwrap();
+            fs::create_dir(path.join("src")).unwrap();
+            fs::write(path.join("src/source"), "").unwrap();
+            if !subdir.is_empty() {
+                fs::write(repo.path().join("outside"), "").unwrap();
+            }
+
+            clean_untracked(&Config::default(), &path).unwrap();
+
+            assert!(path.join("upstream/HEAD").is_file());
+            assert!(path.join("src/source").is_file());
+            assert!(!path.join("artifact").exists());
+            assert!(!path.join("build.log").exists());
+            assert_eq!(
+                fs::read_to_string(path.join("PKGBUILD")).unwrap(),
+                "original"
+            );
+            if !subdir.is_empty() {
+                assert!(repo.path().join("outside").is_file());
+            }
+        }
+    }
 }
