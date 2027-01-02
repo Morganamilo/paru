@@ -1,5 +1,48 @@
 # Changelog
 
+## Paru v2.3.0 (2027-01-02)
+
+### Configuration
+
+- Paru now reads `/etc/paru.conf` before your user configuration. System settings stay in effect unless you override them. Errors in the system file stop Paru at startup. Set `PARU_CONF` to use a standalone file. b282d18
+- Disable inherited switches with `= no`, for example `Devel = no`. Use `NoChroot`, `NoLocalRepo`, `NoSudoLoop`, `NoSign` or `NoSignDb` for settings that take arguments. dc06bb7
+- Clear inherited `DevelSuffixes` or `[bin]` flag lists with an empty assignment. For example, `MFlags =` clears makepkg flags. Nonempty assignments append to the list. dc06bb7
+- Use `$VAR` or `${VAR}` in `paru.conf` values, including `Include` paths. Undefined variables cause an error. Escape a literal dollar sign with `\$`. Paru leaves `Pager`, `PreBuildCommand` and the `[env]` section unchanged. 4b8ef3d e3bc561
+
+### Changed
+
+- Building Paru from source requires Rust 1.89 or newer. 9987359
+- Cached Git branches must track `origin` at the requested URL. The resolved `CloneDir` path cannot contain a colon. 9987359
+- With the default makepkg configuration, chroot builds now read your user `makepkg.conf`. Install any tools it enables, such as ccache, in the chroot. 9cd2d74
+- Numbered menus accept reversed ranges for selections and exclusions, such as `4-2` and `^6-3`. b6d8b17
+- The default `less` prompt during PKGBUILD review shows how to continue (`q`) or get help (`h`). e02d2da
+
+### Dependency resolution
+
+- Install version-pinned packages from the same split base together, even when other targets appear between them. Avoid duplicate packages in dependency cycles involving providers. 0c493bb
+- Prefer exact names over alternative providers within a PKGBUILD repository. Build explicitly requested PKGBUILDs before their dependents even when a local binary is available. 0c493bb
+- Respect architecture-specific dependencies, providers and conflicts in PKGBUILD repositories. 0c493bb
+- Allow a repository package to bootstrap a source build of the same name without reporting a duplicate target. 0c493bb
+- Skip the provider prompt when you explicitly request both the AUR package and an alternative provider. 0c493bb
+- Recheck dependencies in the install plan when a package upgrade would stop satisfying them. 0c493bb
+- Include newly installed AUR build and check dependencies in `RemoveMake` cleanup. Keep previously installed tools and packages needed at runtime. 0c493bb
+- Accept AUR-prefixed targets such as `aur/pkg` in `paru -P --order`. 0c493bb
+
+### Fixed
+
+- Preserve local commits that already include upstream changes when updating cached AUR checkouts. If tracked files have uncommitted edits, the update stops. Commit or stash the edits before retrying. 9987359
+- Keep untracked directories, including cached Git sources, during `CleanAfter` and `-Sc` cleanup. `--delete` still removes the entire checkout. 7662b00
+- Install explicitly requested AUR and PKGBUILD packages on the host during chroot upgrades with `LocalRepo`, even when another target needs them at build time. 21c7524 4a5f738
+- Report missing local PKGBUILD repository paths and continue searching readable directories after a scan error. During `.SRCINFO` refreshes, return the scan error instead of crashing. db2f8be a008dac 27fff19 7a8b5d3
+- Link to each split package's own AUR page in `-Sss` output. 4042301
+- Skip packages missing from the local database in `-Qua` without crashing. 3e9dcec
+- Report write errors from `paru --version` and exit with a nonzero status. 481e770
+
+### Localization
+
+- Add Indonesian translations. 8b310d6
+- Update Catalan, Russian and Swedish translations. 0ec219e 6b59f87 5b7592f c320041 6c18f41
+
 ## Paru v2.2.1 (2026-11-14)
 
 ### Added
